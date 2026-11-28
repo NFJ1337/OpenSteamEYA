@@ -67,15 +67,16 @@
             <StaticResource x:Key="ButtonForeground" ResourceKey="AuroraTextBodyBrush" />
             <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AuroraTextHeadingBrush" />
             <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AuroraTextHeadingBrush" />
-            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
+            <!-- 禁用态沿用 2.0.8 的 WinUI 原生灰色，不参与自定义主题色着色。 -->
+            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="TextFillColorDisabledBrush" />
             <StaticResource x:Key="ButtonBorderBrush" ResourceKey="CustomUiBorderBrush" />
             <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
             <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="CustomUiBorderBrush" />
-            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="ControlStrokeColorDefaultBrush" />
             <StaticResource x:Key="ButtonBackground" ResourceKey="CustomUiButtonBrush" />
             <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="CustomUiMutedBrush" />
             <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="CustomUiBrush" />
-            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="CustomUiMutedBrush" />
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="ControlFillColorDisabledBrush" />
             <StaticResource x:Key="RadioButtonBorderBrush" ResourceKey="CustomUiBorderBrush" />
             <StaticResource x:Key="RadioButtonBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
             <StaticResource x:Key="RadioButtonBorderBrushPressed" ResourceKey="CustomUiBorderBrush" />

@@ -26,7 +26,7 @@
         <StaticResource x:Key="ButtonBackground" ResourceKey="CustomUiButtonBrush" />
         <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="CustomUiMutedBrush" />
         <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="CustomUiBrush" />
-        <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="LegacyAccountControlDisabledBackgroundBrush" />
+        <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="LegacyAccountControlBackgroundBrush" />
         <StaticResource x:Key="ButtonForeground" ResourceKey="TextFillColorPrimaryBrush" />
         <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AuroraTextHeadingBrush" />
         <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AuroraTextHeadingBrush" />
@@ -34,7 +34,7 @@
         <StaticResource x:Key="ButtonBorderBrush" ResourceKey="LegacyAccountControlBorderBrush" />
         <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="LegacyAccountControlBorderBrush" />
         <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="LegacyAccountControlBorderBrush" />
-        <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="LegacyAccountControlDisabledBorderBrush" />
+        <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="LegacyAccountControlBorderBrush" />
         <StaticResource x:Key="TextControlBackground" ResourceKey="AuroraGlassInputBrush" />
         <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="AuroraGlassInputBrush" />
         <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="AuroraGlassInputBrush" />
