@@ -1670,7 +1670,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             Header = new TextBlock
             {
                 Text = Loc.T("Legacy_Dialog_Note_Header"),
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White)
+                Foreground = FormatHelper.GetPrimaryTextBrush()
             }
         };
 

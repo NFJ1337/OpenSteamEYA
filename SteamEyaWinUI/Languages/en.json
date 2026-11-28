@@ -1185,6 +1185,5 @@
     "Settings_UiColor_Desc": "Set the accent color. Enable automatic color change to rotate it once per second.",
     "Settings_UiColor_Button": "Choose color",
     "Settings_UiColor_Animate": "Change every second",
-    "Settings_UiColor_Reset": "Follow system"
-  }
+    "Settings_UiColor_Reset": "Default"  }
 }

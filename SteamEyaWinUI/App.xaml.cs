@@ -32,8 +32,13 @@ public partial class App : Application
         Loc.Initialize(AppState.SettingsService);
         var settings = AppState.SettingsService.Load();
         AppState.UpdateService.SetProxySite(settings.UpdateProxySite);
-        ApplyTableSeparatorColor(settings.TableSeparatorColor, UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor), settings.ShowTableSeparators);
-        AppState.UiColorService.Apply(settings.UiColor, settings.UiColorAnimated, settings.Theme);
+        var effectiveTheme = UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor);
+        var useCustomUiColor = !string.Equals(effectiveTheme, "Light", StringComparison.OrdinalIgnoreCase);
+        ApplyTableSeparatorColor(settings.TableSeparatorColor, effectiveTheme, settings.ShowTableSeparators);
+        AppState.UiColorService.Apply(
+            useCustomUiColor ? settings.UiColor : null,
+            useCustomUiColor && settings.UiColorAnimated,
+            settings.Theme);
 
         // 旧加密版本升级后的首次启动：先把仍能从当前 Windows 用户/本机解开的凭据转为明文。
         // 迁移失败时不会写文件；账号读取路径会拒绝把残留密文当明文保存。

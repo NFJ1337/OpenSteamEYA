@@ -1,4 +1,5 @@
 using Microsoft.UI;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using SteamEyaWinUI.Services;
@@ -15,10 +16,7 @@ internal static class AuroraAccentTheme
     public static void ApplySolidAccent(Button button, TextBlock label, FontIcon icon)
     {
         var accent = AppState.UiColorService.BaseColor;
-        var background = new SolidColorBrush(accent);
-        var hover = new SolidColorBrush(Blend(accent, Colors.White, 0.16));
-        var pressed = new SolidColorBrush(Blend(accent, Colors.Black, 0.14));
-        var foreground = new SolidColorBrush(ReadableTextColor(accent));
+        var (background, hover, pressed, foreground) = ResolvePalette(accent);
 
         button.Background = background;
         button.BorderBrush = background;
@@ -44,10 +42,7 @@ internal static class AuroraAccentTheme
     public static void ApplySolidAccent(ComboBox comboBox)
     {
         var accent = AppState.UiColorService.BaseColor;
-        var background = new SolidColorBrush(accent);
-        var hover = new SolidColorBrush(Blend(accent, Colors.White, 0.16));
-        var pressed = new SolidColorBrush(Blend(accent, Colors.Black, 0.14));
-        var foreground = new SolidColorBrush(ReadableTextColor(accent));
+        var (background, hover, pressed, foreground) = ResolvePalette(accent);
 
         comboBox.Background = background;
         comboBox.BorderBrush = background;
@@ -100,6 +95,36 @@ internal static class AuroraAccentTheme
                 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
         }
     }
+
+    private static (
+        SolidColorBrush Background,
+        SolidColorBrush Hover,
+        SolidColorBrush Pressed,
+        SolidColorBrush Foreground) ResolvePalette(Windows.UI.Color accent)
+    {
+        if (App.ActualTheme != Microsoft.UI.Xaml.ElementTheme.Dark)
+        {
+            var resources = Application.Current.Resources;
+            return (
+                CloneBrush(resources, "ThemedAccentButtonBackgroundBrush"),
+                CloneBrush(resources, "AuroraGlassStrongBrush"),
+                CloneBrush(resources, "CustomUiButtonBrush"),
+                CloneBrush(resources, "ThemedAccentButtonForegroundBrush"));
+        }
+
+        return (
+            new SolidColorBrush(accent),
+            new SolidColorBrush(Blend(accent, Colors.White, 0.16)),
+            new SolidColorBrush(Blend(accent, Colors.Black, 0.14)),
+            new SolidColorBrush(ReadableTextColor(accent)));
+    }
+
+    private static SolidColorBrush CloneBrush(
+        Microsoft.UI.Xaml.ResourceDictionary resources,
+        string key) =>
+        resources.TryGetValue(key, out var value) && value is SolidColorBrush brush
+            ? new SolidColorBrush(brush.Color)
+            : new SolidColorBrush(Colors.Transparent);
 
     private static Windows.UI.Color Blend(Windows.UI.Color from, Windows.UI.Color to, double amount) =>
         Windows.UI.Color.FromArgb(

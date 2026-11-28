@@ -157,9 +157,9 @@ public sealed partial class LoadoutPage : Page, INotifyPropertyChanged
         var bg = new Border
         {
             CornerRadius = new CornerRadius(4),
-            Background = ThemeBrush("CustomUiButtonBrush"),
+            Background = ThemeBrush("LoadoutSlotBackgroundBrush"),
             BorderThickness = new Thickness(1),
-            BorderBrush = ThemeBrush("CustomUiBorderBrush")
+            BorderBrush = ThemeBrush("LoadoutSlotBorderBrush")
         };
         var image = new Image
         {
@@ -178,7 +178,7 @@ public sealed partial class LoadoutPage : Page, INotifyPropertyChanged
         var name = new TextBlock
         {
             FontSize = 11,
-            Foreground = ThemeBrush("AuroraTextBodyBrush"),
+            Foreground = ThemeBrush("LoadoutSlotForegroundBrush"),
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(10, 0, 10, 8),
@@ -188,7 +188,7 @@ public sealed partial class LoadoutPage : Page, INotifyPropertyChanged
         var line = new Rectangle
         {
             Height = 2,
-            Fill = ThemeBrush("CustomUiBrush"),
+            Fill = ThemeBrush("LoadoutSlotLineBrush"),
             VerticalAlignment = VerticalAlignment.Bottom,
             Margin = new Thickness(16, 0, 16, 4),
             Visibility = Visibility.Collapsed
@@ -499,7 +499,7 @@ public sealed partial class LoadoutPage : Page, INotifyPropertyChanged
 
         if (_dropTarget is { } previous)
         {
-            previous.Bg.BorderBrush = ThemeBrush("CustomUiBorderBrush");
+            previous.Bg.BorderBrush = ThemeBrush("LoadoutSlotBorderBrush");
             previous.Bg.BorderThickness = new Thickness(1);
         }
 

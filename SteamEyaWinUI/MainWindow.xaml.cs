@@ -976,20 +976,31 @@ public sealed partial class MainWindow : Window
     /// <summary>系统标题栏按钮不随内容根主题自动换色，这里按实际明暗主题同步三枚按钮的前景色。</summary>
     private void UpdateTitleBarButtonColors()
     {
-        var foreground = RootLayoutGrid.ActualTheme == ElementTheme.Dark
+        if (_shutdownConfirmed || RootLayoutGrid is null)
+        {
+            return;
+        }
+
+        var root = RootLayoutGrid;
+        var titleBar = AppWindow?.TitleBar;
+        if (titleBar is null)
+        {
+            return;
+        }
+
+        var foreground = root.ActualTheme == ElementTheme.Dark
             ? Microsoft.UI.Colors.White
             : Microsoft.UI.Colors.Black;
-        var titleBar = AppWindow.TitleBar;
         titleBar.ButtonForegroundColor = foreground;
         titleBar.ButtonHoverForegroundColor = foreground;
         titleBar.ButtonPressedForegroundColor = foreground;
         titleBar.ButtonInactiveForegroundColor = foreground;
         titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
         titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        titleBar.ButtonHoverBackgroundColor = RootLayoutGrid.ActualTheme == ElementTheme.Dark
+        titleBar.ButtonHoverBackgroundColor = root.ActualTheme == ElementTheme.Dark
             ? Windows.UI.Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)
             : Windows.UI.Color.FromArgb(0x14, 0x00, 0x00, 0x00);
-        titleBar.ButtonPressedBackgroundColor = RootLayoutGrid.ActualTheme == ElementTheme.Dark
+        titleBar.ButtonPressedBackgroundColor = root.ActualTheme == ElementTheme.Dark
             ? Windows.UI.Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
             : Windows.UI.Color.FromArgb(0x24, 0x00, 0x00, 0x00);
     }
@@ -1708,7 +1719,7 @@ public sealed partial class MainWindow : Window
                 Content = new TextBlock
                 {
                     Text = Loc.T("CloseDialog_DontAsk"),
-                    Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                    Foreground = FormatHelper.GetPrimaryTextBrush(),
                     TextWrapping = TextWrapping.Wrap
                 },
                 Style = (Style)Application.Current.Resources["WhiteDialogCheckBoxStyle"]
@@ -1847,7 +1858,7 @@ public sealed partial class MainWindow : Window
         Interlocked.Exchange(ref s_pendingExternalActivation, 1);
     }
 
-    private void RequestApplicationExit()
+    internal void RequestApplicationExit()
     {
         if (_shutdownConfirmed)
         {

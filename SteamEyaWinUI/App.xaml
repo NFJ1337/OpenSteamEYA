@@ -28,27 +28,88 @@
             <SolidColorBrush x:Key="AuroraGlassBorderBrush" Color="#8FFFFFFF" />
             <SolidColorBrush x:Key="AuroraPaneBrush" Color="#70FFFFFF" />
             <SolidColorBrush x:Key="AuroraTableHeaderBrush" Color="#38FFFFFF" />
+            <SolidColorBrush x:Key="TableSurfaceBrush" Color="#FFFDFDFD" />
             <SolidColorBrush x:Key="AuroraNavHoverBrush" Color="#4DFFFFFF" />
             <SolidColorBrush x:Key="AuroraNavSelectedBrush" Color="#32EC4899" />
             <SolidColorBrush x:Key="AuroraPillBrush" Color="#38EC4899" />
             <SolidColorBrush x:Key="AuroraTextHeadingBrush" Color="#FF1E1B4B" />
             <SolidColorBrush x:Key="AuroraTextBodyBrush" Color="#FF312E81" />
+            <SolidColorBrush x:Key="AuroraTextSecondaryBrush" Color="#FF475569" />
             <SolidColorBrush x:Key="AuroraTextMutedBrush" Color="#FF6366F1" />
 
             <!-- 表格行分隔线：启动时由 App 根据主题或用户自定义颜色替换。 -->
             <SolidColorBrush x:Key="TableRowSeparatorBrush" Color="#22000000" />
             <SolidColorBrush x:Key="CustomUiBrush" Color="#EC4899" />
+            <SolidColorBrush x:Key="CustomUiForegroundBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="CustomUiMutedBrush" Color="#32EC4899" />
             <SolidColorBrush x:Key="CustomUiPageBrush" Color="#00FFFFFF" />
             <SolidColorBrush x:Key="CustomUiCardBrush" Color="#70FFFFFF" />
             <SolidColorBrush x:Key="CustomUiDialogBrush" Color="#FFF8F6FF" />
             <SolidColorBrush x:Key="CustomUiButtonBrush" Color="#7AFFFFFF" />
             <SolidColorBrush x:Key="CustomUiBorderBrush" Color="#8FFFFFFF" />
+            <SolidColorBrush x:Key="LoadoutSlotBackgroundBrush" Color="#FF24364F" />
+            <SolidColorBrush x:Key="LoadoutPoolBackgroundBrush" Color="#FF202B3A" />
+            <SolidColorBrush x:Key="LoadoutSlotBorderBrush" Color="#FF24364F" />
+            <SolidColorBrush x:Key="LoadoutSlotForegroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="LoadoutSlotLineBrush" Color="#FF929BA7" />
+            <SolidColorBrush x:Key="LegacyCheckBoxFillBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="ThemedAccentButtonBackgroundBrush" Color="#FFEC4899" />
+            <SolidColorBrush x:Key="ThemedAccentButtonBorderBrush" Color="#FFEC4899" />
+            <SolidColorBrush x:Key="ThemedAccentButtonForegroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="LegacyAccountControlBackgroundBrush" Color="#FFFCFCFC" />
+            <SolidColorBrush x:Key="LegacyAccountControlBorderBrush" Color="#FFEAEAEA" />
+            <SolidColorBrush x:Key="LegacyAccountControlForegroundBrush" Color="#FF111111" />
+            <SolidColorBrush x:Key="LegacyAccountControlDisabledBackgroundBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="LegacyAccountControlDisabledBorderBrush" Color="#00000000" />
+            <SolidColorBrush x:Key="LegacyAccountControlDisabledForegroundBrush" Color="#FF8A8A8A" />
             <Thickness x:Key="TableRowSeparatorThickness">0</Thickness>
             <!-- 所有文本输入控件统一跟随应用主题，避免 WinUI 深色主题的聚焦态切到黑底。 -->
+            <StaticResource x:Key="ButtonForeground" ResourceKey="AuroraTextBodyBrush" />
+            <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AuroraTextHeadingBrush" />
+            <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="AuroraTextHeadingBrush" />
+            <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
+            <StaticResource x:Key="ButtonBorderBrush" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="ButtonBackground" ResourceKey="CustomUiButtonBrush" />
+            <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="CustomUiMutedBrush" />
+            <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="CustomUiMutedBrush" />
+            <StaticResource x:Key="RadioButtonBorderBrush" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="RadioButtonBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="RadioButtonBorderBrushPressed" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="RadioButtonBorderBrushDisabled" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="CheckBoxBorderBrush" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="CheckBoxBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="CheckBoxBorderBrushPressed" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="CheckBoxBorderBrushDisabled" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorPrimaryBrush" ResourceKey="CustomUiForegroundBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorSecondaryBrush" ResourceKey="CustomUiForegroundBrush" />
+            <StaticResource x:Key="TextOnAccentFillColorDisabledBrush" ResourceKey="CustomUiForegroundBrush" />
             <StaticResource x:Key="TextControlBackground" ResourceKey="AuroraGlassInputBrush" />
             <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="AuroraGlassInputBrush" />
             <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="AuroraGlassInputBrush" />
+            <StaticResource x:Key="TextControlForeground" ResourceKey="AuroraTextBodyBrush" />
+            <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="AuroraTextBodyBrush" />
+            <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="AuroraTextHeadingBrush" />
+            <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
+            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="CustomUiBorderBrush" />
+            <StaticResource x:Key="SliderThumbBackground" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderThumbBackgroundPointerOver" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderThumbBackgroundPressed" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderThumbBackgroundDisabled" ResourceKey="CustomUiMutedBrush" />
+            <StaticResource x:Key="SliderTrackFill" ResourceKey="AuroraGlassBorderBrush" />
+            <StaticResource x:Key="SliderTrackFillPointerOver" ResourceKey="AuroraGlassBorderBrush" />
+            <StaticResource x:Key="SliderTrackFillPressed" ResourceKey="AuroraGlassBorderBrush" />
+            <StaticResource x:Key="SliderTrackFillDisabled" ResourceKey="CustomUiMutedBrush" />
+            <StaticResource x:Key="SliderTrackValueFill" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderTrackValueFillPointerOver" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderTrackValueFillPressed" ResourceKey="CustomUiBrush" />
+            <StaticResource x:Key="SliderTrackValueFillDisabled" ResourceKey="CustomUiMutedBrush" />
             <StaticResource x:Key="TextControlButtonBackground" ResourceKey="CustomUiButtonBrush" />
             <StaticResource x:Key="TextControlButtonBackgroundPointerOver" ResourceKey="CustomUiMutedBrush" />
             <StaticResource x:Key="TextControlButtonBackgroundPressed" ResourceKey="CustomUiBrush" />
@@ -103,12 +164,13 @@
 
             <!-- 全局控件圆角，后续新增控件默认沿用主题 UI 的圆角。 -->
             <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="CardCornerRadius">16</CornerRadius>
 
             <Style x:Key="CardBorderStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="CornerRadius" Value="{ThemeResource CardCornerRadius}" />
                 <Setter Property="Padding" Value="18" />
             </Style>
 
@@ -116,17 +178,29 @@
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassButtonBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="14,7" />
                 <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+
+            <!-- 浅色主题用中性按钮；深色主题由 UiColorService 恢复主题强调色。 -->
+            <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource ThemedAccentButtonBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ThemedAccentButtonBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="{ThemeResource ThemedAccentButtonForegroundBrush}" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="14,7" />
+                <Setter Property="FontWeight" Value="Normal" />
             </Style>
 
             <Style x:Key="UiTintTextBoxStyle" TargetType="TextBox">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassInputBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
             </Style>
@@ -217,7 +291,7 @@
                 <Setter Property="Margin" Value="8,4" />
             </Style>
             <Style x:Key="WhiteDialogCheckBoxStyle" TargetType="CheckBox">
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
                 <Setter Property="MinHeight" Value="32" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
                 <Setter Property="Template">
@@ -234,7 +308,7 @@
                                     Height="18"
                                     VerticalAlignment="Center"
                                     Background="Transparent"
-                                    BorderBrush="White"
+                                    BorderBrush="{ThemeResource AuroraTextBodyBrush}"
                                     BorderThickness="1.5"
                                     CornerRadius="4">
                                     <FontIcon
@@ -242,7 +316,7 @@
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         FontSize="11"
-                                        Foreground="White"
+                                        Foreground="{ThemeResource AuroraTextBodyBrush}"
                                         Glyph="&#xE73E;"
                                         Visibility="Collapsed" />
                                 </Border>
@@ -274,9 +348,9 @@
                 </Setter>
             </Style>
             <Style x:Key="ThemedDialogPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
-                <Setter Property="Background" Value="{ThemeResource CustomUiBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBrush}" />
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Background" Value="{ThemeResource ThemedAccentButtonBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource ThemedAccentButtonBorderBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource ThemedAccentButtonForegroundBrush}" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="14,7" />

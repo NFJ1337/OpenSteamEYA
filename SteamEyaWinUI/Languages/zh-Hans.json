@@ -1185,6 +1185,5 @@
     "Settings_UiColor_Desc": "设置界面强调色；开启“每秒自动变色”后，颜色会每秒自动变化一次。",
     "Settings_UiColor_Button": "选择颜色",
     "Settings_UiColor_Animate": "每秒自动变色",
-    "Settings_UiColor_Reset": "跟随系统"
-  }
+    "Settings_UiColor_Reset": "默认"  }
 }

@@ -573,7 +573,6 @@
                             <Button
                                 x:Name="ResolveAndLoginButton"
                                 MinWidth="132"
-                                Style="{StaticResource AccentButtonStyle}"
                                 Click="ResolveAndLoginButton_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE8D4;" FontSize="16" />
@@ -1061,7 +1060,6 @@
                         Grid.ColumnSpan="3"
                         HorizontalAlignment="Stretch"
                         Padding="0,12"
-                        Style="{StaticResource AccentButtonStyle}"
                         Click="LoginButton_Click">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE8D4;" FontSize="16" />

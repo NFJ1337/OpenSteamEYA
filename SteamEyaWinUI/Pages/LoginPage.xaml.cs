@@ -1572,11 +1572,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
     private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush CardStoreLoggedInBrush =
         new(Windows.UI.Color.FromArgb(0xFF, 0xFF, 0x4D, 0x4F));
 
-    /// <summary>「未登录」用白字（用户要求）。</summary>
-    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush CardStoreUncheckedBrush =
-        new(Microsoft.UI.Colors.White);
-
-    /// <summary>状态列文字颜色：已登录=红、未登录=白；其余（已验号/验号失败）沿用原来的弱化色。</summary>
+    /// <summary>状态列文字颜色：已登录=红、未登录跟随明暗主题；其余（已验号/验号失败）沿用原来的弱化色。</summary>
     private static Microsoft.UI.Xaml.Media.Brush ResolveCardStoreStatusBrush(CardKeyEntry entry)
     {
         if (entry.IsUsed)
@@ -1586,7 +1582,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
 
         if (entry.CheckedAt is null)
         {
-            return CardStoreUncheckedBrush;
+            return FormatHelper.GetPrimaryTextBrush();
         }
 
         return FormatHelper.GetMutedTextBrush();

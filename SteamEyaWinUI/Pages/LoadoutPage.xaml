@@ -20,14 +20,14 @@
                 PointerReleased="DragSource_PointerReleased"
                 PointerCaptureLost="DragSource_PointerCaptureLost"
                 PointerCanceled="DragSource_PointerCanceled">
-                <Border CornerRadius="4" Background="{ThemeResource CustomUiButtonBrush}" BorderThickness="1" BorderBrush="{ThemeResource CustomUiBorderBrush}" />
+                <Border CornerRadius="4" Background="{ThemeResource LoadoutPoolBackgroundBrush}" BorderThickness="1" BorderBrush="{ThemeResource LoadoutSlotBorderBrush}" />
                 <StackPanel Orientation="Horizontal" Spacing="6" Padding="6,0" VerticalAlignment="Center">
                     <Image Width="42" Height="18" Stretch="Uniform">
                         <Image.Source>
                             <imaging:SvgImageSource UriSource="{x:Bind IconUri}" />
                         </Image.Source>
                     </Image>
-                    <TextBlock Text="{x:Bind DisplayName}" FontSize="11" Foreground="{ThemeResource AuroraTextBodyBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Bind DisplayName}" FontSize="11" Foreground="{ThemeResource LoadoutSlotForegroundBrush}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </DataTemplate>

@@ -9,6 +9,8 @@ namespace SteamEyaWinUI.Services;
 internal sealed class UiColorService
 {
     private static readonly Color AuroraPrimaryColor = Color.FromArgb(255, 236, 72, 153);
+    private static readonly Color DefaultDarkUiColor = Color.FromArgb(255, 38, 38, 38);
+    private static readonly Color DefaultLightUiColor = Color.FromArgb(255, 242, 242, 242);
     private static readonly string[] AccentBrushKeys =
     [
         "AccentFillColorDefaultBrush",
@@ -30,9 +32,11 @@ internal sealed class UiColorService
 
     public void Apply(string? customColor, bool animated, string? theme)
     {
-        _baseColor = TryParseColor(customColor) ?? AuroraPrimaryColor;
+        var parsedColor = TryParseColor(customColor);
+        _darkTheme = IsDarkTheme(theme, parsedColor ?? AuroraPrimaryColor);
+        var baseColor = parsedColor ?? (_darkTheme ? DefaultDarkUiColor : DefaultLightUiColor);
+        _baseColor = _darkTheme ? baseColor : NormalizeDisplayHue(baseColor);
         _animated = animated;
-        _darkTheme = IsDarkTheme(theme, _baseColor);
         (_baseHue, _baseSaturation, _baseLightness) = ToHsl(_baseColor);
 
         EnsureTimer();
@@ -49,6 +53,22 @@ internal sealed class UiColorService
         }
 
         ApplyColor(_baseColor);
+    }
+
+    /// <summary>
+    /// WinUI 取色器把蓝色高亮区常落在约 240°～255°，大面积铺色时会明显偏紫。
+    /// 仅把蓝紫交界压回标准蓝色，其他色相保持原样。
+    /// </summary>
+    private static Color NormalizeDisplayHue(Color color)
+    {
+        var (hue, saturation, lightness) = ToHsl(color);
+        if (hue is >= 238 and <= 256 && saturation >= 0.45)
+        {
+            hue = 225;
+            return FromHsl(hue, saturation, lightness);
+        }
+
+        return color;
     }
 
     private void EnsureTimer()
@@ -82,7 +102,11 @@ internal sealed class UiColorService
     private void ApplyColor(Color color)
     {
         var resources = Application.Current.Resources;
-        var accentEnd = ShiftHue(color, 48);
+        resources["ControlCornerRadius"] = new CornerRadius(12);
+        resources["CardCornerRadius"] = new CornerRadius(_darkTheme ? 16 : 12);
+        var accentEnd = _darkTheme
+            ? ShiftHue(color, 48)
+            : Blend(color, Color.FromArgb(255, 255, 255, 255), 0.08);
 
         resources["SystemAccentColor"] = color;
         resources["SystemAccentColorLight1"] = Lighten(color, 0.16);
@@ -92,60 +116,159 @@ internal sealed class UiColorService
         resources["SystemAccentColorDark2"] = Darken(color, 0.28);
         resources["SystemAccentColorDark3"] = Darken(color, 0.40);
 
-        SetGradientColors(resources, "AuroraPageBackgroundBrush",
-            PageBackgroundColor(color, 0.07),
-            PageBackgroundColor(accentEnd, 0.15),
-            PageBackgroundColor(ShiftHue(color, 24), 0.11));
+        SetGradientColors(
+            resources,
+            "AuroraPageBackgroundBrush",
+            PageBackgroundColor(color, _darkTheme ? 0.07 : 0.14),
+            PageBackgroundColor(accentEnd, _darkTheme ? 0.15 : 0.28),
+            PageBackgroundColor(
+                _darkTheme ? ShiftHue(color, 24) : color,
+                _darkTheme ? 0.11 : 0.20));
         SetGradientColors(resources, "AuroraAccentGradientBrush", color, accentEnd);
 
-        var glass = GlassColor(142);
-        var glassStrong = GlassColor(196);
-        var glassInput = GlassColor(190);
-        var border = GlassColor(154);
-        var pane = GlassColor(112);
-        var tableHeader = GlassColor(48);
-        var navHover = GlassColor(76);
-        var navSelected = WithAlpha(42, color);
+        var glass = _darkTheme
+            ? GlassColor(142)
+            : Color.FromArgb(253, 255, 255, 255);
+        var glassStrong = _darkTheme
+            ? GlassColor(196)
+            : Color.FromArgb(255, 255, 255, 255);
+        var glassInput = _darkTheme
+            ? GlassColor(190)
+            : Color.FromArgb(255, 252, 252, 252);
+        var border = _darkTheme
+            ? GlassColor(154)
+            : Color.FromArgb(255, 234, 234, 234);
+        var controlBorder = _darkTheme
+            ? border
+            : Color.FromArgb(255, 234, 234, 234);
+        var buttonSurface = _darkTheme
+            ? GlassColor(132)
+            : Color.FromArgb(255, 252, 252, 252);
+        var loadoutSlotBackground = _darkTheme
+            ? GlassColor(132)
+            : Color.FromArgb(255, 36, 54, 79);
+        var loadoutPoolBackground = _darkTheme
+            ? GlassColor(132)
+            : Color.FromArgb(255, 32, 43, 58);
+        var loadoutSlotBorder = _darkTheme
+            ? controlBorder
+            : Color.FromArgb(255, 36, 54, 79);
+        var pane = _darkTheme
+            ? GlassColor(112)
+            : Color.FromArgb(255, 250, 250, 250);
+        var tableHeader = _darkTheme
+            ? GlassColor(48)
+            : Color.FromArgb(255, 247, 247, 247);
+        var navHover = _darkTheme
+            ? GlassColor(76)
+            : Color.FromArgb(255, 237, 237, 237);
+        var navSelected = WithAlpha(_darkTheme ? (byte)42 : (byte)72, color);
 
         SetBrushColor(resources, "AuroraGlassBrush", glass);
         SetBrushColor(resources, "AuroraGlassStrongBrush", glassStrong);
-        var strongGlassBackdrop = PageBackgroundColor(color, _darkTheme ? 0.10 : 0.07);
+        var strongGlassBackdrop = PageBackgroundColor(color, _darkTheme ? 0.10 : 0.12);
         SetBrushColor(
             resources,
             "AuroraGlassStrongOpaqueBrush",
             CompositeOver(glassStrong, strongGlassBackdrop));
-        SetBrushColor(resources, "AuroraGlassButtonBrush", GlassColor(132));
+        SetBrushColor(resources, "AuroraGlassButtonBrush", buttonSurface);
         SetBrushColor(resources, "AuroraGlassInputBrush", glassInput);
         SetBrushColor(resources, "AuroraGlassBorderBrush", border);
         SetBrushColor(resources, "AuroraPaneBrush", pane);
         SetBrushColor(resources, "AuroraTableHeaderBrush", tableHeader);
+        SetBrushColor(
+            resources,
+            "TableSurfaceBrush",
+            _darkTheme ? pane : Color.FromArgb(255, 253, 253, 253));
         SetBrushColor(resources, "AuroraNavHoverBrush", navHover);
         SetBrushColor(resources, "AuroraNavSelectedBrush", navSelected);
-        SetBrushColor(resources, "AuroraPillBrush", WithAlpha(56, color));
+        SetBrushColor(
+            resources,
+            "AuroraPillBrush",
+            WithAlpha(_darkTheme ? (byte)56 : (byte)76, color));
 
+        var customUiForeground = RelativeLuminance(color) > 0.55
+            ? Color.FromArgb(255, 17, 17, 17)
+            : Color.FromArgb(255, 255, 255, 255);
         SetBrushColor(resources, "CustomUiBrush", color);
-        SetBrushColor(resources, "CustomUiMutedBrush", WithAlpha(48, color));
+        SetBrushColor(resources, "CustomUiForegroundBrush", customUiForeground);
+        SetBrushColor(
+            resources,
+            "CustomUiMutedBrush",
+            WithAlpha(_darkTheme ? (byte)48 : (byte)68, color));
+        SetBrushColor(
+            resources,
+            "LegacyCheckBoxFillBrush",
+            _darkTheme ? Color.FromArgb(0, 0, 0, 0) : WithAlpha(68, color));
         SetBrushColor(resources, "CustomUiPageBrush", Color.FromArgb(0, 0, 0, 0));
         SetBrushColor(resources, "CustomUiCardBrush", glass);
         var dialogBackground = _darkTheme
             ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
-            : Blend(Color.FromArgb(255, 250, 248, 255), color, 0.04);
+            : Color.FromArgb(255, 252, 252, 252);
         SetBrushColor(resources, "CustomUiDialogBrush", dialogBackground);
-        SetBrushColor(resources, "CustomUiButtonBrush", GlassColor(132));
-        SetBrushColor(resources, "CustomUiBorderBrush", border);
+        SetBrushColor(resources, "CustomUiButtonBrush", buttonSurface);
+        SetBrushColor(resources, "CustomUiBorderBrush", controlBorder);
+        SetBrushColor(
+            resources,
+            "ThemedAccentButtonBackgroundBrush",
+            _darkTheme ? color : buttonSurface);
+        SetBrushColor(
+            resources,
+            "ThemedAccentButtonBorderBrush",
+            _darkTheme ? color : controlBorder);
+        SetBrushColor(
+            resources,
+            "LegacyAccountControlBackgroundBrush",
+            buttonSurface);
+        SetBrushColor(
+            resources,
+            "LegacyAccountControlBorderBrush",
+            controlBorder);
+        SetBrushColor(
+            resources,
+            "LegacyAccountControlDisabledBackgroundBrush",
+            Color.FromArgb(0, 0, 0, 0));
+        SetBrushColor(
+            resources,
+            "LegacyAccountControlDisabledBorderBrush",
+            Color.FromArgb(0, 0, 0, 0));
+        SetBrushColor(
+            resources,
+            "LegacyAccountControlDisabledForegroundBrush",
+            _darkTheme ? Color.FromArgb(255, 154, 154, 163) : Color.FromArgb(255, 138, 138, 138));
+        SetBrushColor(resources, "LoadoutSlotBackgroundBrush", loadoutSlotBackground);
+        SetBrushColor(resources, "LoadoutPoolBackgroundBrush", loadoutPoolBackground);
+        SetBrushColor(resources, "LoadoutSlotBorderBrush", loadoutSlotBorder);
+        SetBrushColor(
+            resources,
+            "LoadoutSlotLineBrush",
+            _darkTheme ? color : Color.FromArgb(255, 146, 155, 167));
 
         var heading = _darkTheme
             ? Color.FromArgb(255, 245, 243, 255)
-            : Color.FromArgb(255, 30, 27, 75);
+            : Color.FromArgb(255, 0, 0, 0);
         var body = _darkTheme
             ? Color.FromArgb(255, 233, 231, 255)
-            : Color.FromArgb(255, 49, 46, 129);
+            : Color.FromArgb(255, 17, 17, 17);
+        var secondary = _darkTheme
+            ? Color.FromArgb(255, 233, 231, 255)
+            : Color.FromArgb(255, 74, 74, 74);
         var muted = _darkTheme
             ? Color.FromArgb(255, 184, 180, 240)
-            : Color.FromArgb(255, 99, 102, 241);
+            : Color.FromArgb(255, 82, 82, 82);
         SetBrushColor(resources, "AuroraTextHeadingBrush", heading);
         SetBrushColor(resources, "AuroraTextBodyBrush", body);
+        SetBrushColor(resources, "AuroraTextSecondaryBrush", secondary);
         SetBrushColor(resources, "AuroraTextMutedBrush", muted);
+        SetBrushColor(resources, "LegacyAccountControlForegroundBrush", body);
+        SetBrushColor(
+            resources,
+            "ThemedAccentButtonForegroundBrush",
+            _darkTheme ? customUiForeground : body);
+        SetBrushColor(
+            resources,
+            "LoadoutSlotForegroundBrush",
+            _darkTheme ? body : Color.FromArgb(255, 255, 255, 255));
 
         foreach (var key in AccentBrushKeys)
         {
@@ -173,7 +296,10 @@ internal sealed class UiColorService
     {
         if (!_darkTheme)
         {
-            return Blend(Color.FromArgb(255, 255, 255, 255), tint, amount);
+            return Blend(
+                Color.FromArgb(255, 255, 255, 255),
+                tint,
+                Math.Clamp(amount * 2.4, 0, 0.70));
         }
 
         // 在保留深色层次的同时提亮页底，并让用户选择的界面颜色更明显地参与背景渐变。
@@ -185,13 +311,27 @@ internal sealed class UiColorService
     /// <summary>把自定义主题解析为实际使用的浅色/深色基础模式。</summary>
     internal static string ResolveEffectiveTheme(string? theme, string? customColor)
     {
-        if (!string.Equals(theme, "Custom", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(theme, "Custom", StringComparison.OrdinalIgnoreCase))
         {
-            return string.IsNullOrWhiteSpace(theme) ? "Default" : theme;
+            var color = TryParseColor(customColor) ?? AuroraPrimaryColor;
+            return IsDarkTheme(theme, color) ? "Dark" : "Light";
         }
 
-        var color = TryParseColor(customColor) ?? AuroraPrimaryColor;
-        return IsDarkTheme(theme, color) ? "Dark" : "Light";
+        if (string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Light";
+        }
+
+        if (string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Dark";
+        }
+
+        // Default/跟随系统必须解析成系统当前的实际明暗模式，否则 Windows 为浅色时
+        // 自定义界面颜色仍会被视为可用，和明确的浅色主题表现不一致。
+        return Application.Current.RequestedTheme == ApplicationTheme.Dark
+            ? "Dark"
+            : "Light";
     }
 
     /// <summary>返回与当前主题解析结果一致的 WinUI ElementTheme。</summary>

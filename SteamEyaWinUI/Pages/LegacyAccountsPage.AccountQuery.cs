@@ -97,6 +97,7 @@ public sealed partial class LegacyAccountsPage
             var row = new LegacyAccountQueryRow(
                 account,
                 ++rowIndex,
+                _rowHoverBrush,
                 _statusAvailableBrush,
                 _statusCooldownBrush,
                 _statusVacBrush,
@@ -187,6 +188,22 @@ public sealed partial class LegacyAccountsPage
             nameof(LegacyAccountQueryRow.StatusCode))
         {
             UpdateAccountQueryFooter();
+        }
+    }
+
+    private void LegacyAccountQueryRow_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is LegacyAccountQueryRow row)
+        {
+            row.IsPointerOver = true;
+        }
+    }
+
+    private void LegacyAccountQueryRow_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is LegacyAccountQueryRow row)
+        {
+            row.IsPointerOver = false;
         }
     }
 
@@ -1387,18 +1404,21 @@ public sealed partial class LegacyAccountsPage
 /// <summary>账号查询标签的一行；结果字段直接映射到共享账号模型。</summary>
 public sealed partial class LegacyAccountQueryRow : INotifyPropertyChanged
 {
+    private readonly Brush _rowHoverBrush;
     private readonly Brush _successBrush;
     private readonly Brush _cooldownBrush;
     private readonly Brush _errorBrush;
     private readonly Brush _mutedBrush;
     private string? _progressText;
     private bool _isSelected;
+    private bool _isPointerOver;
     private string? _statusCode;
     private string? _message;
 
     internal LegacyAccountQueryRow(
         SteamAccountHistoryItem item,
         int index,
+        Brush rowHoverBrush,
         Brush successBrush,
         Brush cooldownBrush,
         Brush errorBrush,
@@ -1406,6 +1426,7 @@ public sealed partial class LegacyAccountQueryRow : INotifyPropertyChanged
     {
         Item = item;
         IndexText = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        _rowHoverBrush = rowHoverBrush;
         _successBrush = successBrush;
         _cooldownBrush = cooldownBrush;
         _errorBrush = errorBrush;
@@ -1421,6 +1442,23 @@ public sealed partial class LegacyAccountQueryRow : INotifyPropertyChanged
     public string IndexText { get; }
 
     public string AccountName => Item.AccountName;
+
+    public Brush? HoverBrush => _isPointerOver ? _rowHoverBrush : null;
+
+    public bool IsPointerOver
+    {
+        get => _isPointerOver;
+        set
+        {
+            if (_isPointerOver == value)
+            {
+                return;
+            }
+
+            _isPointerOver = value;
+            Raise();
+        }
+    }
 
     private Brush? _highlightBrush;
 

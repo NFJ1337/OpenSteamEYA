@@ -11,7 +11,7 @@
     "Settings_UiColor_Animate": "每秒自動變色",
     "Settings_UiColor_Button": "選擇顏色",
     "Settings_UiColor_Desc": "設定介面強調色；開啟「每秒自動變色」後，顏色會每秒自動變化一次。",
-    "Settings_UiColor_Reset": "跟隨系統",
+    "Settings_UiColor_Reset": "預設",
     "Settings_UiColor_Section": "自訂介面顏色",
     "Creds_Guard_EmailAt_Format": "驗證碼已寄送到：{0}",
     "Settings_Cs2Sync_Section": "CS2 設定同步",

@@ -703,13 +703,29 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
 
     private void ApplyThemeSettings(AppSettings settings)
     {
+        var effectiveTheme = UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor);
+        var useCustomUiColor = !string.Equals(
+            effectiveTheme,
+            "Light",
+            StringComparison.OrdinalIgnoreCase);
+        UpdateUiColorAvailability(useCustomUiColor);
         MainWindow.Instance?.ApplyTheme(UiColorService.ResolveElementTheme(settings.Theme, settings.UiColor));
         App.ApplyTableSeparatorColor(
             settings.TableSeparatorColor,
-            UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor),
+            effectiveTheme,
             settings.ShowTableSeparators);
-        AppState.UiColorService.Apply(settings.UiColor, settings.UiColorAnimated, settings.Theme);
+        AppState.UiColorService.Apply(
+            useCustomUiColor ? settings.UiColor : null,
+            useCustomUiColor && settings.UiColorAnimated,
+            settings.Theme);
         TableSeparatorColorSwatch.Background = new SolidColorBrush(App.GetTableSeparatorColor());
+    }
+
+    private void UpdateUiColorAvailability(bool useCustomUiColor)
+    {
+        UiColorCard.Visibility = useCustomUiColor
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     /// <summary>浅色/深色切换后启动新进程，并结束当前进程以完整重建系统标题栏与窗口主题。</summary>
@@ -723,12 +739,19 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
                 throw new InvalidOperationException("当前进程路径不可用。");
             }
 
+            AppLog.Info(
+                $"主题切换准备重启：当前进程 {Environment.ProcessId}，程序 {exePath}");
             using var process = Process.Start(new ProcessStartInfo
             {
                 FileName = exePath,
+                Arguments =
+                    $"{Program.RestartWaitSwitch} " +
+                    Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
                 WorkingDirectory = AppContext.BaseDirectory,
-                UseShellExecute = true
+                UseShellExecute = false,
+                CreateNoWindow = true
             }) ?? throw new InvalidOperationException("系统未能创建新的应用进程。");
+            AppLog.Info($"主题重启等待进程已创建：{process.Id}");
         }
         catch (Exception ex)
         {
@@ -739,7 +762,15 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             return;
         }
 
-        Environment.Exit(0);
+        AppLog.Info("主题重启等待进程已就绪，主实例通过 WinUI 正常退出。");
+        if (MainWindow.Instance is { } window)
+        {
+            window.RequestApplicationExit();
+        }
+        else
+        {
+            Application.Current.Exit();
+        }
     }
 
     /// <summary>
@@ -817,7 +848,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             TableSeparatorColorPicker.Color = separatorColor;
             TableSeparatorColorSwatch.Background = new SolidColorBrush(separatorColor);
             var uiColor = AppState.UiColorService.BaseColor;
-            UiColorPicker.Color = uiColor;
+            SetUiColorPickerSilently(uiColor);
             UiColorSwatch.Background = new SolidColorBrush(uiColor);
             AnimateUiColorToggle.IsOn = settings.UiColorAnimated;
             IntroVideoToggle.IsOn = settings.IntroVideoEnabled;
@@ -837,6 +868,10 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
                 ManualQueryProxyService.FormatLines(settings.ManualQueryProxyAddresses);
             ManualProxyRotationCountBox.Value =
                 Math.Clamp(settings.ManualQueryProxyRotationCount, 1, 9999);
+            UpdateUiColorAvailability(!string.Equals(
+                UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor),
+                "Light",
+                StringComparison.OrdinalIgnoreCase));
             _clashProxyGroupName = settings.ClashProxyGroup;
             if (!string.Equals(
                     _clashProxyGroupsApiUrl,
@@ -1386,23 +1421,25 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             return;
         }
 
+        var currentSettings = AppState.SettingsService.Load();
+        if (string.Equals(
+                UiColorService.ResolveEffectiveTheme(
+                    currentSettings.Theme,
+                    currentSettings.UiColor),
+                "Light",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         var hex = $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
-        var settings = AppState.SettingsService.Load();
+        var settings = currentSettings;
         settings.UiColor = hex;
         AppState.SettingsService.Save(settings);
         ApplyThemeSettings(settings);
 
-        _syncing = true;
-        try
-        {
-            UiColorPicker.Color = color;
-        }
-        finally
-        {
-            _syncing = false;
-        }
-
-        UiColorSwatch.Background = new SolidColorBrush(color);
+        SetUiColorPickerSilently(color);
+        UiColorSwatch.Background = new SolidColorBrush(AppState.UiColorService.BaseColor);
     }
 
     private void AnimateUiColorToggle_Toggled(object sender, RoutedEventArgs e)
@@ -1427,10 +1464,10 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         ApplyThemeSettings(settings);
 
         var color = AppState.UiColorService.BaseColor;
+        SetUiColorPickerSilently(color);
         _syncing = true;
         try
         {
-            UiColorPicker.Color = color;
             AnimateUiColorToggle.IsOn = false;
         }
         finally
@@ -1439,6 +1476,23 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         }
 
         UiColorSwatch.Background = new SolidColorBrush(color);
+    }
+
+    /// <summary>
+    /// 代码同步选色器时临时解绑事件，避免 ColorPicker 异步触发的 ColorChanged
+    /// 把“默认”或刚加载的设置再次当成用户选色写回 JSON。
+    /// </summary>
+    private void SetUiColorPickerSilently(Color color)
+    {
+        UiColorPicker.ColorChanged -= UiColorPicker_ColorChanged;
+        try
+        {
+            UiColorPicker.Color = color;
+        }
+        finally
+        {
+            UiColorPicker.ColorChanged += UiColorPicker_ColorChanged;
+        }
     }
 
     /// <summary>手动更改上号使用的 Steam 安装目录（多 Steam 时指定要用哪一个）。选择器+校验+持久化都在协调器里。</summary>
