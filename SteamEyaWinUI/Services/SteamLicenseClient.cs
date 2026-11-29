@@ -25,12 +25,25 @@ internal sealed class SteamLicenseClient
         Timeout = TimeSpan.FromSeconds(30)
     };
 
+    // 新路飞服务器不接受本机 Clash/系统代理转发，经代理会直接返回 502；仅该上游强制直连。
+    private static readonly HttpClient DirectHttpClient = new(new HttpClientHandler
+    {
+        AutomaticDecompression = DecompressionMethods.All,
+        UseCookies = false,
+        AllowAutoRedirect = true,
+        UseProxy = false
+    })
+    {
+        Timeout = TimeSpan.FromSeconds(30)
+    };
+
     // 「伊万/路飞」模块用的两条上游（2026-09-17 用户要求把之前删掉的恢复回来，
     // 作为登录页上的独立模块，不影响下面奶味那条链路）。
     public static IReadOnlyList<SteamUpstreamServer> IvanLuffyServers { get; } = new List<SteamUpstreamServer>
     {
         new("伊万/小岛", "http://70.39.201.195:9099"),
-        new("路飞", "http://38.76.193.80:9099")
+        // 上号器 12.5 内置的新路飞服务地址；旧 38.76.193.80 不识别新版卡密。
+        new("路飞", "http://103.185.249.218:9099")
     };
 
     // 唯一上游：奶味（111.170.18.37:9099）。
@@ -114,7 +127,15 @@ internal sealed class SteamLicenseClient
         }
 
         var url = $"{server.BaseUrl.TrimEnd('/')}{KeyDataPath}{Uri.EscapeDataString(licenseKey.Trim())}";
-        using var response = await DefaultHttpClient.GetAsync(url, cancellationToken);
+        var forceDirect = Uri.TryCreate(server.BaseUrl, UriKind.Absolute, out var serverUri) &&
+            string.Equals(serverUri.Host, "103.185.249.218", StringComparison.OrdinalIgnoreCase);
+        using var proxyClient = forceDirect
+            ? null
+            : ManualQueryProxyService.TryCreateBlackLoginHttpClient(TimeSpan.FromSeconds(30));
+        var httpClient = forceDirect
+            ? DirectHttpClient
+            : proxyClient ?? DefaultHttpClient;
+        using var response = await httpClient.GetAsync(url, cancellationToken);
         if (response.StatusCode == HttpStatusCode.BadRequest)
         {
             throw new InvalidOperationException(Loc.T("License_Error_InvalidKeyOrServer"));
@@ -148,7 +169,10 @@ internal sealed class SteamLicenseClient
         }
 
         var url = $"{server.BaseUrl.TrimEnd('/')}{KeyTokenPath}{Uri.EscapeDataString(licenseKey.Trim())}";
-        using var response = await DefaultHttpClient.GetAsync(url, cancellationToken);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(30));
+        var httpClient = proxyClient ?? DefaultHttpClient;
+        using var response = await httpClient.GetAsync(url, cancellationToken);
         if (response.StatusCode == HttpStatusCode.BadRequest)
         {
             throw new InvalidOperationException(Loc.T("License_Error_InvalidKeyOrServer"));

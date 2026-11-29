@@ -369,8 +369,8 @@ internal sealed class AppSettings
     /// <summary>界面语言代码：zh-Hans / en / zh-Hant。null 表示尚未选择（首次启动按系统语言推断）。</summary>
     public string? Language { get; set; }
 
-    /// <summary>主题：Default（跟随系统）/ Light / Dark；首次启动默认使用深色。</summary>
-    public string Theme { get; set; } = "Dark";
+    /// <summary>主题：Default（跟随系统）/ Light / FixedDark（固定深色）/ Dark（自定义）；首次启动使用固定深色。</summary>
+    public string Theme { get; set; } = "FixedDark";
 
     /// <summary>表格行分隔线自定义颜色，格式 #AARRGGBB 或 #RRGGBB；null 表示跟随主题。</summary>
     public string? TableSeparatorColor { get; set; }
@@ -502,13 +502,13 @@ internal sealed class AppSettings
     /// <summary>每完成多少次账号查询后切换到 Clash 代理组中的下一个节点。</summary>
     public int ClashRotationCount { get; set; } = 10;
 
-    /// <summary>账号查询是否使用「代理设置」里手动填写的代理，与 Clash 节点轮换相互独立。</summary>
+    /// <summary>账号查询与黑号登录是否使用「代理设置」里手动填写的代理，与 Clash 节点轮换相互独立。</summary>
     public bool ManualQueryProxyEnabled { get; set; }
 
-    /// <summary>账号查询手动代理地址列表；每项可包含一行或多行，host:port 默认按 HTTP 代理解析。</summary>
+    /// <summary>账号查询与黑号登录共用的手动代理地址列表；每项可包含一行或多行，host:port 默认按 HTTP 代理解析。</summary>
     public List<string>? ManualQueryProxyAddresses { get; set; } = [];
 
-    /// <summary>每执行多少次账号查询后切换到下一个手动代理。</summary>
+    /// <summary>账号查询与黑号登录各自累计多少次操作后切换到下一个手动代理。</summary>
     public int ManualQueryProxyRotationCount { get; set; } = 10;
 
     /// <summary>「账号查询」页的并发线程数；只要求至少为 1，不设置上限。</summary>

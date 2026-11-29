@@ -27,7 +27,11 @@ internal sealed class SteamTokenOnlineValidationService
             return new SteamTokenOnlineValidationResult(false, Loc.T("Jwt_Status_MissingSteamId"));
         }
 
-        await using var cmClient = new SteamCmClient(HttpClient);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(30));
+        var httpClient = proxyClient ?? HttpClient;
+        var webProxy = ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy;
+        await using var cmClient = new SteamCmClient(httpClient, webProxy);
         try
         {
             await cmClient.ConnectAndLogOnAsync(refreshToken, tokenInfo.SteamId, cancellationToken);
@@ -59,7 +63,11 @@ internal sealed class SteamTokenOnlineValidationService
             return new SteamTokenOnlineValidationResult(false, Loc.T("Jwt_Status_MissingSteamId"));
         }
 
-        await using var cmClient = new SteamCmClient(HttpClient);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(30));
+        var httpClient = proxyClient ?? HttpClient;
+        var webProxy = ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy;
+        await using var cmClient = new SteamCmClient(httpClient, webProxy);
         try
         {
             await cmClient.ConnectAndLogOnAsync(refreshToken, tokenInfo.SteamId, cancellationToken);

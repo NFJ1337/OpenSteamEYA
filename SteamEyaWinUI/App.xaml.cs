@@ -33,7 +33,7 @@ public partial class App : Application
         var settings = AppState.SettingsService.Load();
         AppState.UpdateService.SetProxySite(settings.UpdateProxySite);
         var effectiveTheme = UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor);
-        var useCustomUiColor = !string.Equals(effectiveTheme, "Light", StringComparison.OrdinalIgnoreCase);
+        var useCustomUiColor = UiColorService.UsesCustomUiColor(settings.Theme);
         ApplyTableSeparatorColor(settings.TableSeparatorColor, effectiveTheme, settings.ShowTableSeparators);
         AppState.UiColorService.Apply(
             useCustomUiColor ? settings.UiColor : null,
@@ -89,14 +89,15 @@ public partial class App : Application
         if (Current.Resources["TableRowSeparatorBrush"] is SolidColorBrush brush)
         {
             brush.Color = color;
-        Current.Resources["TableRowSeparatorThickness"] = showSeparators
-            ? new Thickness(0, 0, 0, 1)
-            : new Thickness(0);
+            brush.Opacity = showSeparators ? 1 : 0;
         }
         else
         {
-            Current.Resources["TableRowSeparatorBrush"] = new SolidColorBrush(color);
+            Current.Resources["TableRowSeparatorBrush"] =
+                new SolidColorBrush(color) { Opacity = showSeparators ? 1 : 0 };
         }
+
+        Current.Resources["TableRowSeparatorThickness"] = new Thickness(0, 0, 0, 1);
     }
 
     private static Color GetDefaultTableSeparatorColor(string? theme)

@@ -346,6 +346,9 @@ internal sealed class SteamAccountValidationService
         SteamWebSession session,
         CancellationToken cancellationToken)
     {
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(30));
+        var httpClient = proxyClient ?? HttpClient;
         var current = new Uri(url);
         for (var redirect = 0; redirect < 6; redirect++)
         {
@@ -354,7 +357,7 @@ internal sealed class SteamAccountValidationService
             request.Headers.TryAddWithoutValidation("Accept-Language", "zh-CN,zh;q=0.9");
             request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 SteamEYA");
 
-            using var response = await HttpClient.SendAsync(
+            using var response = await httpClient.SendAsync(
                 request,
                 HttpCompletionOption.ResponseHeadersRead,
                 cancellationToken);

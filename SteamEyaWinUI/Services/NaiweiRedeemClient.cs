@@ -57,7 +57,15 @@ internal sealed class NaiweiRedeemClient
             $"{_baseUrl}/api/v1/redeem?key={Uri.EscapeDataString(key)}");
         request.Headers.Accept.ParseAdd("text/event-stream");
 
-        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromMinutes(3),
+            allowAutoRedirect: true);
+        proxyClient?.DefaultRequestHeaders.UserAgent.ParseAdd("SteamEYA-Redeem");
+        var httpClient = proxyClient ?? Client;
+        using var response = await httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(Loc.Tf("Login_Verify_Error_Http_Format", (int)response.StatusCode));
@@ -109,7 +117,14 @@ internal sealed class NaiweiRedeemClient
     {
         try
         {
-            using var response = await Client.GetAsync($"{_baseUrl}/api/v1/health", cancellationToken);
+            using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+                TimeSpan.FromMinutes(3),
+                allowAutoRedirect: true);
+            proxyClient?.DefaultRequestHeaders.UserAgent.ParseAdd("SteamEYA-Redeem");
+            var httpClient = proxyClient ?? Client;
+            using var response = await httpClient.GetAsync(
+                $"{_baseUrl}/api/v1/health",
+                cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
                 return null;

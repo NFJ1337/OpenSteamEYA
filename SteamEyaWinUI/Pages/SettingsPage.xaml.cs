@@ -20,7 +20,7 @@ namespace SteamEyaWinUI.Pages;
 public sealed partial class SettingsPage : Page, INotifyPropertyChanged
 {
     private readonly DispatcherQueue _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
-    private static readonly string[] ThemeCodes = ["Default", "Light", "Dark"];
+    private static readonly string[] ThemeCodes = ["Default", "Light", "FixedDark", "Dark"];
     // 自定义背景可选的文件类型：图片（含 GIF）+ 视频（静音循环播放）。
     private static readonly string[] BackgroundImageExtensions =
         [".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp", ".mp4", ".m4v", ".mov", ".wmv", ".avi", ".mkv"];
@@ -31,7 +31,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
     private bool _languageMenuBuilt;
     private bool _updateProxyMenuBuilt;
     private string _selectedLanguageCode = "zh-Hans";
-    private string _selectedThemeCode = "Dark";
+    private string _selectedThemeCode = "FixedDark";
     private string _selectedUpdateProxyCode = "direct";
     private bool _movingDataFolder;
     private bool _pickingBackground;
@@ -261,6 +261,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         ApplyThemeSettings(settings);
 
         if (string.Equals(theme, "Light", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(theme, "FixedDark", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase))
         {
             RestartApplication();
@@ -688,7 +689,8 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
     private static string ThemeDisplayName(string code) => code switch
     {
         "Light" => Loc.T("Settings_Theme_Light"),
-        "Dark" => Loc.T("Settings_Theme_Dark"),
+        "FixedDark" => Loc.T("Settings_Theme_Dark"),
+        "Dark" => Loc.T("Settings_Theme_Custom"),
         _ => Loc.T("Settings_Theme_System")
     };
 
@@ -704,11 +706,8 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
     private void ApplyThemeSettings(AppSettings settings)
     {
         var effectiveTheme = UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor);
-        var useCustomUiColor = !string.Equals(
-            effectiveTheme,
-            "Light",
-            StringComparison.OrdinalIgnoreCase);
-        UpdateUiColorAvailability(useCustomUiColor);
+        var useCustomUiColor = UiColorService.UsesCustomUiColor(settings.Theme);
+        UpdateCustomAppearanceAvailability(useCustomUiColor);
         MainWindow.Instance?.ApplyTheme(UiColorService.ResolveElementTheme(settings.Theme, settings.UiColor));
         App.ApplyTableSeparatorColor(
             settings.TableSeparatorColor,
@@ -718,14 +717,14 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             useCustomUiColor ? settings.UiColor : null,
             useCustomUiColor && settings.UiColorAnimated,
             settings.Theme);
+        MainWindow.Instance?.ApplyCustomBackground(settings);
         TableSeparatorColorSwatch.Background = new SolidColorBrush(App.GetTableSeparatorColor());
     }
 
-    private void UpdateUiColorAvailability(bool useCustomUiColor)
+    private void UpdateCustomAppearanceAvailability(bool useCustomUiColor)
     {
-        UiColorCard.Visibility = useCustomUiColor
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        UiColorCardContent.IsEnabled = useCustomUiColor;
+        CustomBackgroundCardContent.IsEnabled = useCustomUiColor;
     }
 
     /// <summary>浅色/深色切换后启动新进程，并结束当前进程以完整重建系统标题栏与窗口主题。</summary>
@@ -868,10 +867,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
                 ManualQueryProxyService.FormatLines(settings.ManualQueryProxyAddresses);
             ManualProxyRotationCountBox.Value =
                 Math.Clamp(settings.ManualQueryProxyRotationCount, 1, 9999);
-            UpdateUiColorAvailability(!string.Equals(
-                UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor),
-                "Light",
-                StringComparison.OrdinalIgnoreCase));
+            UpdateCustomAppearanceAvailability(UiColorService.UsesCustomUiColor(settings.Theme));
             _clashProxyGroupName = settings.ClashProxyGroup;
             if (!string.Equals(
                     _clashProxyGroupsApiUrl,
@@ -1422,12 +1418,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         }
 
         var currentSettings = AppState.SettingsService.Load();
-        if (string.Equals(
-                UiColorService.ResolveEffectiveTheme(
-                    currentSettings.Theme,
-                    currentSettings.UiColor),
-                "Light",
-                StringComparison.OrdinalIgnoreCase))
+        if (!UiColorService.UsesCustomUiColor(currentSettings.Theme))
         {
             return;
         }

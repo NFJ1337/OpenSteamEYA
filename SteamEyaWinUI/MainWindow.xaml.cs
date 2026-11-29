@@ -1020,6 +1020,17 @@ public sealed partial class MainWindow : Window
     /// <summary>按当前设置加载自定义背景图片。</summary>
     internal void ApplyCustomBackground(AppSettings settings)
     {
+        if (!UiColorService.UsesCustomUiColor(settings.Theme))
+        {
+            CancelAutomaticBackgroundRefresh();
+            RefreshBackgroundButton.Visibility = Visibility.Collapsed;
+            ApplyCustomBackground(
+                path: null,
+                enabled: false,
+                settings.CustomBackgroundOpacity);
+            return;
+        }
+
         RefreshBackgroundButton.Visibility = settings.AutoBackgroundEnabled
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -1051,7 +1062,8 @@ public sealed partial class MainWindow : Window
     private async void RefreshBackgroundButton_Click(object sender, RoutedEventArgs e)
     {
         var settings = AppState.SettingsService.Load();
-        if (!settings.AutoBackgroundEnabled)
+        if (!UiColorService.UsesCustomUiColor(settings.Theme) ||
+            !settings.AutoBackgroundEnabled)
         {
             RefreshBackgroundButton.Visibility = Visibility.Collapsed;
             return;

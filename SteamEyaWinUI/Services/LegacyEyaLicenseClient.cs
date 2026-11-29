@@ -36,7 +36,10 @@ internal sealed class LegacyEyaLicenseClient
             throw new InvalidOperationException(Loc.T("Login_Error_LicenseKeyRequired"));
         }
 
-        var response = await Client.GetStringAsync(
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(15));
+        var httpClient = proxyClient ?? Client;
+        var response = await httpClient.GetStringAsync(
             TokenEndpoint + Uri.EscapeDataString(apiKey),
             cancellationToken);
         response = response.Trim().Trim('\uFEFF');

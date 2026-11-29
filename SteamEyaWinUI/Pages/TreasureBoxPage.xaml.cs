@@ -350,6 +350,36 @@ public sealed partial class TreasureBoxPage : Page, INotifyPropertyChanged
     /// <summary>把本页下方按钮刷成软件当前的实色主题色（跟随设置里的主题色）。</summary>
     private void ApplyThemeColorToButtons()
     {
+        var settings = AppState.SettingsService.Load();
+        var effectiveTheme = UiColorService.ResolveEffectiveTheme(
+            settings.Theme,
+            settings.UiColor);
+        var useNeutralDark = string.Equals(
+            settings.Theme,
+            "FixedDark",
+            StringComparison.OrdinalIgnoreCase);
+        if (useNeutralDark)
+        {
+            ApplyNeutralDark(CheatSitesButton, CheatSitesLabel, CheatSitesIcon);
+            ApplyNeutralDark(ProxySiteButton, ProxySiteLabel, ProxySiteIcon);
+            ApplyNeutralDark(WallpaperSiteButton, WallpaperSiteLabel, WallpaperSiteIcon);
+            ApplyNeutralDark(CardSitesButton, CardSitesLabel, CardSitesIcon);
+            ApplyNeutralDark(HvhServersButton, HvhServersLabel, HvhServersIcon);
+            ApplyNeutralDark(LuaInjectorButton, LuaInjectorLabel, LuaInjectorIcon);
+            return;
+        }
+
+        if (string.Equals(effectiveTheme, "Light", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyNeutralLight(CheatSitesButton, CheatSitesLabel, CheatSitesIcon);
+            ApplyNeutralLight(ProxySiteButton, ProxySiteLabel, ProxySiteIcon);
+            ApplyNeutralLight(WallpaperSiteButton, WallpaperSiteLabel, WallpaperSiteIcon);
+            ApplyNeutralLight(CardSitesButton, CardSitesLabel, CardSitesIcon);
+            ApplyNeutralLight(HvhServersButton, HvhServersLabel, HvhServersIcon);
+            ApplyNeutralLight(LuaInjectorButton, LuaInjectorLabel, LuaInjectorIcon);
+            return;
+        }
+
         ApplySolidThemeColor(CheatSitesButton, CheatSitesLabel, CheatSitesIcon);
         ApplySolidThemeColor(ProxySiteButton, ProxySiteLabel, ProxySiteIcon);
         // 壁纸网站按钮与「梯子推荐」同款：同样的实色主题底 + 自动深浅文字。
@@ -365,6 +395,12 @@ public sealed partial class TreasureBoxPage : Page, INotifyPropertyChanged
     /// </summary>
     private static void ApplySolidThemeColor(Button button, TextBlock label, FontIcon icon) =>
         AuroraAccentTheme.ApplySolidAccent(button, label, icon);
+
+    private static void ApplyNeutralDark(Button button, TextBlock label, FontIcon icon) =>
+        AuroraAccentTheme.ApplyNeutralDark(button, label, icon);
+
+    private static void ApplyNeutralLight(Button button, TextBlock label, FontIcon icon) =>
+        AuroraAccentTheme.ApplyNeutralLight(button, label, icon);
 
     /// <summary>把 "#AARRGGBB" 或 "#RRGGBB" 解析成颜色；解析失败返回 null（标题就保持默认前景色）。</summary>
     private static Windows.UI.Color? ParseColor(string hex)

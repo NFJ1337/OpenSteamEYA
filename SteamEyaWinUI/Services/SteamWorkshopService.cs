@@ -28,6 +28,18 @@ internal sealed partial class SteamWorkshopService
         Timeout = TimeSpan.FromSeconds(30)
     };
 
+    private static HttpClient CurrentHttpClient
+    {
+        get
+        {
+            var transport = ManualQueryProxyService.ActiveBlackLoginTransport;
+            return transport?.WebProxy is null ? HttpClient : transport.HttpClient;
+        }
+    }
+
+    private static IWebProxy? CurrentWebProxy =>
+        ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy;
+
     private const int MaxRedirects = 3;
 
     public async Task<int> ClearSubscriptionsAsync(
@@ -50,7 +62,7 @@ internal sealed partial class SteamWorkshopService
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        await using var cmClient = new SteamCmClient(HttpClient);
+        await using var cmClient = new SteamCmClient(CurrentHttpClient, CurrentWebProxy);
 
         progress?.Report(Loc.T("Workshop_Progress_Connecting"));
         await cmClient.ConnectAndLogOnAsync(refreshToken, steamId, cancellationToken);
@@ -138,7 +150,7 @@ internal sealed partial class SteamWorkshopService
             ["sessionid"] = sessionId
         });
 
-        using var response = await HttpClient.SendAsync(request, cancellationToken);
+        using var response = await CurrentHttpClient.SendAsync(request, cancellationToken);
         return (response.IsSuccessStatusCode, (int)response.StatusCode);
     }
 
@@ -217,7 +229,7 @@ internal sealed partial class SteamWorkshopService
             request.Headers.Add("Cookie", cookieHeader);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            var response = await HttpClient.SendAsync(request, cancellationToken);
+            var response = await CurrentHttpClient.SendAsync(request, cancellationToken);
 
             if (response.StatusCode is not (>= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest))
             {

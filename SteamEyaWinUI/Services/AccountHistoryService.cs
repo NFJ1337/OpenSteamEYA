@@ -1315,7 +1315,10 @@ internal sealed class AccountHistoryService
             // 否则改名/换头像后的刷新会抓到旧快照并把记录「倒退」回旧值。
             var url = $"https://steamcommunity.com/profiles/{Uri.EscapeDataString(steamId.Trim())}" +
                 $"?xml=1&nc={DateTimeOffset.UtcNow.Ticks}";
-            var xml = await DefaultHttpClient.GetStringAsync(url);
+            using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+                TimeSpan.FromSeconds(6));
+            var httpClient = proxyClient ?? DefaultHttpClient;
+            var xml = await httpClient.GetStringAsync(url);
             var document = XDocument.Parse(xml);
             var root = document.Root;
             if (root is null)
@@ -1358,7 +1361,10 @@ internal sealed class AccountHistoryService
         string? tempPath = null;
         try
         {
-            using var response = await DefaultHttpClient.GetAsync(avatarUri);
+            using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+                TimeSpan.FromSeconds(6));
+            var httpClient = proxyClient ?? DefaultHttpClient;
+            using var response = await httpClient.GetAsync(avatarUri);
             if (!response.IsSuccessStatusCode)
             {
                 return null;

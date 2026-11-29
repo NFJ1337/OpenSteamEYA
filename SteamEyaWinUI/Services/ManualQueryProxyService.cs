@@ -71,9 +71,9 @@ internal sealed partial class ManualQueryProxyTransport : IDisposable
 
 /// <summary>
 /// 「选项配置 → 代理设置」的解析、轮换和连通性检测。
-/// 该服务只服务账号查询链路，与 Clash 节点配置和账号个性化流程相互独立。
+/// 账号查询与黑号登录共用这里的代理选择规则；两边的轮换计数彼此独立。
 /// </summary>
-internal static class ManualQueryProxyService
+internal static partial class ManualQueryProxyService
 {
     private const int TestTimeoutSeconds = 8;
     private const int TestConcurrency = 8;
@@ -86,15 +86,66 @@ internal static class ManualQueryProxyService
     private static readonly object StateGate = new();
     private static readonly object WarningGate = new();
     private static readonly HttpClient SystemHttpClient = CreateHttpClient(proxy: null);
-    private static string _stateSignature = string.Empty;
+    private static readonly RotationState AccountQueryRotation = new();
+    private static readonly RotationState BlackLoginRotation = new();
+    private static readonly AsyncLocal<ManualQueryProxyTransport?> BlackLoginTransport = new();
     private static string? _lastWarningSignature;
-    private static int _currentIndex;
-    private static int _queriesOnCurrentProxy;
 
     public static ManualQueryProxyTransport CreateTransportForAccountQuery()
     {
         var settings = AppState.SettingsService.Load();
-        var endpoint = SelectEndpointForQuery(settings);
+        var endpoint = SelectEndpointForOperation(settings, AccountQueryRotation, "账号查询");
+        IWebProxy? proxy = endpoint?.CreateWebProxy();
+        var client = proxy is null ? SystemHttpClient : CreateHttpClient(proxy);
+        return new ManualQueryProxyTransport(
+            client,
+            proxy,
+            endpoint?.DisplayName,
+            ownsHttpClient: proxy is not null);
+    }
+
+    /// <summary>
+    /// 黑号登录的一次用户操作共用一个代理上下文；手动代理未启用或无效时沿用系统代理，
+    /// 因此 Clash 已接管系统代理/TUN 时会自然走 Clash。并发/嵌套调用复用最外层选择。
+    /// </summary>
+    public static IDisposable BeginBlackLoginScope()
+    {
+        if (BlackLoginTransport.Value is not null)
+        {
+            return NoopDisposable.Instance;
+        }
+
+        var transport = CreateTransportForBlackLogin();
+        BlackLoginTransport.Value = transport;
+        return new BlackLoginScope(transport);
+    }
+
+    public static ManualQueryProxyTransport? ActiveBlackLoginTransport =>
+        BlackLoginTransport.Value;
+
+    /// <summary>
+    /// 仅当前黑号登录作用域选中了手动代理时创建专用客户端；返回 null 表示继续使用调用方
+    /// 原本的 HttpClient（其默认行为就是使用 Windows 系统代理）。
+    /// </summary>
+    public static HttpClient? TryCreateBlackLoginHttpClient(
+        TimeSpan timeout,
+        bool useCookies = false,
+        bool allowAutoRedirect = false)
+    {
+        var proxy = BlackLoginTransport.Value?.WebProxy;
+        return proxy is null
+            ? null
+            : CreateHttpClient(
+                proxy,
+                timeout,
+                useCookies,
+                allowAutoRedirect);
+    }
+
+    private static ManualQueryProxyTransport CreateTransportForBlackLogin()
+    {
+        var settings = AppState.SettingsService.Load();
+        var endpoint = SelectEndpointForOperation(settings, BlackLoginRotation, "黑号登录");
         IWebProxy? proxy = endpoint?.CreateWebProxy();
         var client = proxy is null ? SystemHttpClient : CreateHttpClient(proxy);
         return new ManualQueryProxyTransport(
@@ -171,15 +222,18 @@ internal static class ManualQueryProxyService
             failures);
     }
 
-    private static ManualProxyEndpoint? SelectEndpointForQuery(AppSettings settings)
+    private static ManualProxyEndpoint? SelectEndpointForOperation(
+        AppSettings settings,
+        RotationState state,
+        string operationName)
     {
         if (!settings.ManualQueryProxyEnabled)
         {
             lock (StateGate)
             {
-                _stateSignature = string.Empty;
-                _currentIndex = 0;
-                _queriesOnCurrentProxy = 0;
+                state.Signature = string.Empty;
+                state.CurrentIndex = 0;
+                state.QueriesOnCurrentProxy = 0;
             }
 
             return null;
@@ -189,8 +243,8 @@ internal static class ManualQueryProxyService
         if (parsed.Endpoints.Count == 0)
         {
             WarnOnce(
-                $"{settings.ManualQueryProxyRotationCount}|{string.Join('\n', settings.ManualQueryProxyAddresses ?? [])}",
-                "手动代理已启用，但代理地址为空或格式无效；本次账号查询回退到系统代理。");
+                $"{operationName}|{settings.ManualQueryProxyRotationCount}|{string.Join('\n', settings.ManualQueryProxyAddresses ?? [])}",
+                $"手动代理已启用，但代理地址为空或格式无效；本次{operationName}回退到系统代理。");
             return null;
         }
 
@@ -199,21 +253,21 @@ internal static class ManualQueryProxyService
 
         lock (StateGate)
         {
-            if (!string.Equals(_stateSignature, signature, StringComparison.Ordinal))
+            if (!string.Equals(state.Signature, signature, StringComparison.Ordinal))
             {
-                _stateSignature = signature;
-                _currentIndex = 0;
-                _queriesOnCurrentProxy = 0;
+                state.Signature = signature;
+                state.CurrentIndex = 0;
+                state.QueriesOnCurrentProxy = 0;
             }
 
-            if (_queriesOnCurrentProxy >= interval)
+            if (state.QueriesOnCurrentProxy >= interval)
             {
-                _currentIndex = (_currentIndex + 1) % parsed.Endpoints.Count;
-                _queriesOnCurrentProxy = 0;
+                state.CurrentIndex = (state.CurrentIndex + 1) % parsed.Endpoints.Count;
+                state.QueriesOnCurrentProxy = 0;
             }
 
-            var endpoint = parsed.Endpoints[_currentIndex];
-            _queriesOnCurrentProxy++;
+            var endpoint = parsed.Endpoints[state.CurrentIndex];
+            state.QueriesOnCurrentProxy++;
             return endpoint;
         }
     }
@@ -322,13 +376,17 @@ internal static class ManualQueryProxyService
         return true;
     }
 
-    private static HttpClient CreateHttpClient(IWebProxy? proxy)
+    private static HttpClient CreateHttpClient(
+        IWebProxy? proxy,
+        TimeSpan? timeout = null,
+        bool useCookies = false,
+        bool allowAutoRedirect = false)
     {
         var handler = new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            UseCookies = false,
-            AllowAutoRedirect = false,
+            UseCookies = useCookies,
+            AllowAutoRedirect = allowAutoRedirect,
             UseProxy = true
         };
         if (proxy is not null)
@@ -338,7 +396,7 @@ internal static class ManualQueryProxyService
 
         return new HttpClient(handler)
         {
-            Timeout = TimeSpan.FromSeconds(30)
+            Timeout = timeout ?? TimeSpan.FromSeconds(30)
         };
     }
 
@@ -396,4 +454,46 @@ internal static class ManualQueryProxyService
         bool Success,
         double ElapsedMilliseconds,
         string? Error);
+
+    private sealed class RotationState
+    {
+        public string Signature { get; set; } = string.Empty;
+
+        public int CurrentIndex { get; set; }
+
+        public int QueriesOnCurrentProxy { get; set; }
+    }
+
+    private sealed partial class BlackLoginScope : IDisposable
+    {
+        private readonly ManualQueryProxyTransport _transport;
+        private bool _disposed;
+
+        public BlackLoginScope(ManualQueryProxyTransport transport) => _transport = transport;
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            if (ReferenceEquals(BlackLoginTransport.Value, _transport))
+            {
+                BlackLoginTransport.Value = null;
+            }
+
+            _transport.Dispose();
+        }
+    }
+
+    private sealed partial class NoopDisposable : IDisposable
+    {
+        public static NoopDisposable Instance { get; } = new();
+
+        public void Dispose()
+        {
+        }
+    }
 }

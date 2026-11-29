@@ -278,6 +278,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("Login_Loadout_EmptyPreset"), InfoBarSeverity.Warning);
 			return;
 		}
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		try
 		{
@@ -329,6 +330,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("Login_Personalize_Empty"), InfoBarSeverity.Warning);
 			return;
 		}
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		Progress<string> progress = new Progress<string>(delegate(string message)
 		{
@@ -430,6 +432,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("Creds_Error_PasswordRequired"), InfoBarSeverity.Warning);
 			return;
 		}
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		Progress<string> progress = new Progress<string>(delegate(string message)
 		{
@@ -497,6 +500,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
 	private async void ClearWorkshopButton_Click(object sender, RoutedEventArgs e)
 	{
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_ClearingWorkshop"), InfoBarSeverity.Informational);
 		Progress<string> progress = new Progress<string>(delegate(string message)
@@ -556,6 +560,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("SteamPath_Status_Required"), InfoBarSeverity.Warning);
 			return;
 		}
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_Processing"), InfoBarSeverity.Informational);
 		Progress<string> progress = new Progress<string>(delegate(string message)
@@ -795,6 +800,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("SteamPath_Status_Required"), InfoBarSeverity.Warning);
 			return;
 		}
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_Processing"), InfoBarSeverity.Informational);
 		Progress<string> progress = new Progress<string>(delegate(string message)
@@ -863,6 +869,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
 	private async Task ResolveLicenseInteractiveAsync()
 	{
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_ResolvingLicense"), InfoBarSeverity.Informational);
 		try
@@ -887,6 +894,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
 	private async void OneClickQueryButton_Click(object sender, RoutedEventArgs e)
 	{
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_QueryingAccount"), InfoBarSeverity.Informational);
 		try
@@ -1048,6 +1056,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		}
 		TokenSteamIdBox.Text = string.Empty;
 		TokenBox.Text = string.Empty;
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_ResolvingLicense"), InfoBarSeverity.Informational);
 		try
@@ -1134,6 +1143,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
 	private async Task ResolveLegacyLicenseInteractiveAsync()
 	{
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		CancellationToken cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_ResolvingLicense"), InfoBarSeverity.Informational);
 		try
@@ -1442,6 +1452,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			return;
 		}
 
+		using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
 		var cancellationToken = AppState.BeginBusyOperation();
 		ShowStatus(Loc.T("Login_Status_ResolvingLicense"), InfoBarSeverity.Informational);
 		try
@@ -1468,7 +1479,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		}
 
 		ApplyTokenLoginSelection();
-		LoginButton_Click(LoginButton, new RoutedEventArgs());
+		await RunStandardLoginAsync();
 	}
 	// ---------- 「黑号存储」模块（还没登录过的卡密：导入 / 验号 / 删除 / 送去 Token 登录） ----------
 
@@ -2423,6 +2434,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
         VerifyProgressPanel.Visibility = Visibility.Visible;
         _verifyStageTimer?.Start();
 
+        using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
         var cancellationToken = AppState.BeginBusyOperation();
         ShowStatus(Loc.T("Login_Verify_Status_Querying"), InfoBarSeverity.Informational);
         try
@@ -2701,6 +2713,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
         VerifyProgressPanel.Visibility = Visibility.Visible;
         VerifyProgressText.Text = Loc.T(VerifyStageKey(0));
 
+        using var blackLoginProxyScope = ManualQueryProxyService.BeginBlackLoginScope();
         CancellationToken cancellationToken = AppState.BeginBusyOperation();
         ShowStatus(Loc.T("Login_Status_ResolvingLicense"), InfoBarSeverity.Informational);
         try

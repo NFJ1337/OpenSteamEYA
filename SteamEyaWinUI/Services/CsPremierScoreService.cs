@@ -84,7 +84,11 @@ internal sealed class CsPremierScoreService
 
         var accountId = CsGcSession.GetAccountId(steamId64);
         var queryWatch = Stopwatch.StartNew();
-        await using var cmClient = new SteamCmClient(HttpClient);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(30));
+        var httpClient = proxyClient ?? HttpClient;
+        var webProxy = ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy;
+        await using var cmClient = new SteamCmClient(httpClient, webProxy);
         await cmClient.ConnectAndLogOnAsync(refreshToken, steamId, cancellationToken);
         AppLog.Info($"[query] 总耗时里程碑：CM 连接+登录完成 {queryWatch.ElapsedMilliseconds} ms");
 
@@ -93,7 +97,10 @@ internal sealed class CsPremierScoreService
             var helloTask = WaitForMatchmakingHelloAsync(cmClient, cancellationToken);
 
             var webSession = await SteamWebSession.BuildAsync(cmClient, refreshToken, steamId, cancellationToken);
-            var cs2IsChinaTask = CheckCs2IsChinaAsync(webSession, cancellationToken);
+            var cs2IsChinaTask = CheckCs2IsChinaAsync(
+                webSession,
+                proxyClient ?? LicensesHttpClient,
+                cancellationToken);
             AppLog.Info($"[query] 总耗时里程碑：Web 会话完成 {queryWatch.ElapsedMilliseconds} ms");
 
             // 先明确「退出 730」再「进入 730」：GC 只有看到完整的状态变化才会跑完 matchmaking 初始化
@@ -267,6 +274,7 @@ internal sealed class CsPremierScoreService
     /// </summary>
     private static async Task<bool?> CheckCs2IsChinaAsync(
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -280,7 +288,7 @@ internal sealed class CsPremierScoreService
             request.Headers.Add("Cookie", session.CookieHeader);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            using var response = await LicensesHttpClient.SendAsync(request, timeoutCts.Token);
+            using var response = await httpClient.SendAsync(request, timeoutCts.Token);
 
             // 3xx：会话不被接受时会被导向登录页等；不跟随，按未知处理。
             if (response.StatusCode is >= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest)

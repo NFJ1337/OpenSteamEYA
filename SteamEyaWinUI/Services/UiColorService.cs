@@ -11,6 +11,13 @@ internal sealed class UiColorService
     private static readonly Color AuroraPrimaryColor = Color.FromArgb(255, 236, 72, 153);
     private static readonly Color DefaultDarkUiColor = Color.FromArgb(255, 38, 38, 38);
     private static readonly Color DefaultLightUiColor = Color.FromArgb(255, 242, 242, 242);
+    private static readonly Color FixedDarkCanvasColor = Color.FromArgb(255, 39, 39, 39);
+    private static readonly Color FixedDarkPaneColor = Color.FromArgb(255, 32, 32, 32);
+    private static readonly Color FixedDarkCardColor = Color.FromArgb(255, 50, 50, 50);
+    private static readonly Color FixedDarkStrongCardColor = Color.FromArgb(255, 52, 52, 52);
+    private static readonly Color FixedDarkButtonColor = Color.FromArgb(255, 52, 52, 52);
+    private static readonly Color FixedDarkInputColor = Color.FromArgb(255, 62, 62, 62);
+    private static readonly Color FixedDarkBorderColor = Color.FromArgb(255, 60, 60, 60);
     private static readonly string[] AccentBrushKeys =
     [
         "AccentFillColorDefaultBrush",
@@ -25,6 +32,7 @@ internal sealed class UiColorService
     private double _baseLightness;
     private bool _animated;
     private bool _darkTheme;
+    private bool _fixedDark;
 
     public Color BaseColor => _baseColor;
 
@@ -33,6 +41,7 @@ internal sealed class UiColorService
     public void Apply(string? customColor, bool animated, string? theme)
     {
         var parsedColor = TryParseColor(customColor);
+        _fixedDark = string.Equals(theme, "FixedDark", StringComparison.OrdinalIgnoreCase);
         _darkTheme = IsDarkTheme(theme, parsedColor ?? AuroraPrimaryColor);
         var baseColor = parsedColor ?? (_darkTheme ? DefaultDarkUiColor : DefaultLightUiColor);
         _baseColor = _darkTheme ? baseColor : NormalizeDisplayHue(baseColor);
@@ -104,9 +113,11 @@ internal sealed class UiColorService
         var resources = Application.Current.Resources;
         resources["ControlCornerRadius"] = new CornerRadius(12);
         resources["CardCornerRadius"] = new CornerRadius(_darkTheme ? 16 : 12);
-        var accentEnd = _darkTheme
-            ? ShiftHue(color, 48)
-            : Blend(color, Color.FromArgb(255, 255, 255, 255), 0.08);
+        var accentEnd = _fixedDark
+            ? Color.FromArgb(255, 72, 72, 78)
+            : _darkTheme
+                ? ShiftHue(color, 48)
+                : Blend(color, Color.FromArgb(255, 255, 255, 255), 0.08);
 
         resources["SystemAccentColor"] = color;
         resources["SystemAccentColorLight1"] = Lighten(color, 0.16);
@@ -116,57 +127,100 @@ internal sealed class UiColorService
         resources["SystemAccentColorDark2"] = Darken(color, 0.28);
         resources["SystemAccentColorDark3"] = Darken(color, 0.40);
 
-        SetGradientColors(
-            resources,
-            "AuroraPageBackgroundBrush",
-            PageBackgroundColor(color, _darkTheme ? 0.07 : 0.14),
-            PageBackgroundColor(accentEnd, _darkTheme ? 0.15 : 0.28),
-            PageBackgroundColor(
-                _darkTheme ? ShiftHue(color, 24) : color,
-                _darkTheme ? 0.11 : 0.20));
-        SetGradientColors(resources, "AuroraAccentGradientBrush", color, accentEnd);
+        if (_fixedDark)
+        {
+            SetGradientColors(
+                resources,
+                "AuroraPageBackgroundBrush",
+                FixedDarkCanvasColor,
+                FixedDarkCanvasColor,
+                FixedDarkCanvasColor);
+            SetGradientColors(
+                resources,
+                "AuroraAccentGradientBrush",
+                FixedDarkStrongCardColor,
+                accentEnd);
+        }
+        else
+        {
+            SetGradientColors(
+                resources,
+                "AuroraPageBackgroundBrush",
+                PageBackgroundColor(color, _darkTheme ? 0.07 : 0.14),
+                PageBackgroundColor(accentEnd, _darkTheme ? 0.15 : 0.28),
+                PageBackgroundColor(
+                    _darkTheme ? ShiftHue(color, 24) : color,
+                    _darkTheme ? 0.11 : 0.20));
+            SetGradientColors(resources, "AuroraAccentGradientBrush", color, accentEnd);
+        }
 
-        var glass = _darkTheme
-            ? GlassColor(142)
-            : Color.FromArgb(253, 255, 255, 255);
-        var glassStrong = _darkTheme
-            ? GlassColor(196)
-            : Color.FromArgb(255, 255, 255, 255);
-        var glassInput = _darkTheme
-            ? GlassColor(190)
-            : Color.FromArgb(255, 252, 252, 252);
-        var border = _darkTheme
-            ? GlassColor(154)
-            : Color.FromArgb(255, 234, 234, 234);
-        var controlBorder = _darkTheme
-            ? border
-            : Color.FromArgb(255, 234, 234, 234);
-        var buttonSurface = _darkTheme
-            ? GlassColor(132)
-            : Color.FromArgb(255, 252, 252, 252);
-        var loadoutSlotBackground = _darkTheme
-            ? GlassColor(132)
-            : Color.FromArgb(255, 36, 54, 79);
-        var loadoutPoolBackground = _darkTheme
-            ? GlassColor(132)
-            : Color.FromArgb(255, 32, 43, 58);
+        var glass = _fixedDark
+            ? FixedDarkCardColor
+            : _darkTheme
+                ? GlassColor(142)
+                : Color.FromArgb(253, 255, 255, 255);
+        var glassStrong = _fixedDark
+            ? FixedDarkStrongCardColor
+            : _darkTheme
+                ? GlassColor(196)
+                : Color.FromArgb(255, 255, 255, 255);
+        var glassInput = _fixedDark
+            ? FixedDarkInputColor
+            : _darkTheme
+                ? GlassColor(190)
+                : Color.FromArgb(255, 252, 252, 252);
+        var border = _fixedDark
+            ? FixedDarkBorderColor
+            : _darkTheme
+                ? GlassColor(154)
+                : Color.FromArgb(255, 234, 234, 234);
+        var controlBorder = _fixedDark
+            ? FixedDarkBorderColor
+            : _darkTheme
+                ? border
+                : Color.FromArgb(255, 234, 234, 234);
+        var buttonSurface = _fixedDark
+            ? FixedDarkButtonColor
+            : _darkTheme
+                ? GlassColor(132)
+                : Color.FromArgb(255, 252, 252, 252);
+        var loadoutSlotBackground = _fixedDark
+            ? FixedDarkButtonColor
+            : _darkTheme
+                ? GlassColor(132)
+                : Color.FromArgb(255, 36, 54, 79);
+        var loadoutPoolBackground = _fixedDark
+            ? FixedDarkPaneColor
+            : _darkTheme
+                ? GlassColor(132)
+                : Color.FromArgb(255, 32, 43, 58);
         var loadoutSlotBorder = _darkTheme
             ? controlBorder
             : Color.FromArgb(255, 36, 54, 79);
-        var pane = _darkTheme
-            ? GlassColor(112)
-            : Color.FromArgb(255, 250, 250, 250);
-        var tableHeader = _darkTheme
-            ? GlassColor(48)
-            : Color.FromArgb(255, 247, 247, 247);
-        var navHover = _darkTheme
-            ? GlassColor(76)
-            : Color.FromArgb(255, 237, 237, 237);
-        var navSelected = WithAlpha(_darkTheme ? (byte)42 : (byte)72, color);
+        var pane = _fixedDark
+            ? FixedDarkPaneColor
+            : _darkTheme
+                ? GlassColor(112)
+                : Color.FromArgb(255, 250, 250, 250);
+        var tableHeader = _fixedDark
+            ? Color.FromArgb(255, 42, 42, 42)
+            : _darkTheme
+                ? GlassColor(48)
+                : Color.FromArgb(255, 247, 247, 247);
+        var navHover = _fixedDark
+            ? FixedDarkButtonColor
+            : _darkTheme
+                ? GlassColor(76)
+                : Color.FromArgb(255, 237, 237, 237);
+        var navSelected = _fixedDark
+            ? Color.FromArgb(255, 45, 45, 45)
+            : WithAlpha(_darkTheme ? (byte)42 : (byte)72, color);
 
         SetBrushColor(resources, "AuroraGlassBrush", glass);
         SetBrushColor(resources, "AuroraGlassStrongBrush", glassStrong);
-        var strongGlassBackdrop = PageBackgroundColor(color, _darkTheme ? 0.10 : 0.12);
+        var strongGlassBackdrop = _fixedDark
+            ? FixedDarkPaneColor
+            : PageBackgroundColor(color, _darkTheme ? 0.10 : 0.12);
         SetBrushColor(
             resources,
             "AuroraGlassStrongOpaqueBrush",
@@ -179,43 +233,113 @@ internal sealed class UiColorService
         SetBrushColor(
             resources,
             "TableSurfaceBrush",
-            _darkTheme ? pane : Color.FromArgb(255, 253, 253, 253));
+            _fixedDark
+                ? FixedDarkPaneColor
+                : _darkTheme
+                    ? pane
+                    : Color.FromArgb(255, 253, 253, 253));
         SetBrushColor(resources, "AuroraNavHoverBrush", navHover);
         SetBrushColor(resources, "AuroraNavSelectedBrush", navSelected);
         SetBrushColor(
             resources,
             "AuroraPillBrush",
-            WithAlpha(_darkTheme ? (byte)56 : (byte)76, color));
+            _fixedDark
+                ? Color.FromArgb(48, 255, 255, 255)
+                : WithAlpha(_darkTheme ? (byte)56 : (byte)76, color));
 
-        var customUiForeground = RelativeLuminance(color) > 0.55
-            ? Color.FromArgb(255, 17, 17, 17)
-            : Color.FromArgb(255, 255, 255, 255);
+        var customUiForeground = _fixedDark || RelativeLuminance(color) <= 0.55
+            ? Color.FromArgb(255, 255, 255, 255)
+            : Color.FromArgb(255, 17, 17, 17);
         SetBrushColor(resources, "CustomUiBrush", color);
         SetBrushColor(resources, "CustomUiForegroundBrush", customUiForeground);
         SetBrushColor(
             resources,
             "CustomUiMutedBrush",
-            WithAlpha(_darkTheme ? (byte)48 : (byte)68, color));
+            _fixedDark
+                ? Color.FromArgb(48, 255, 255, 255)
+                : WithAlpha(_darkTheme ? (byte)48 : (byte)68, color));
         SetBrushColor(
             resources,
             "LegacyCheckBoxFillBrush",
             _darkTheme ? Color.FromArgb(0, 0, 0, 0) : WithAlpha(68, color));
         SetBrushColor(resources, "CustomUiPageBrush", Color.FromArgb(0, 0, 0, 0));
         SetBrushColor(resources, "CustomUiCardBrush", glass);
-        var dialogBackground = _darkTheme
-            ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
-            : Color.FromArgb(255, 252, 252, 252);
+        var dialogBackground = _fixedDark
+            ? FixedDarkCardColor
+            : _darkTheme
+                ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
+                : Color.FromArgb(255, 252, 252, 252);
         SetBrushColor(resources, "CustomUiDialogBrush", dialogBackground);
         SetBrushColor(resources, "CustomUiButtonBrush", buttonSurface);
         SetBrushColor(resources, "CustomUiBorderBrush", controlBorder);
+
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOnFillBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 76, 194, 255)
+                : Color.FromArgb(255, 15, 108, 189));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOnHoverBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 112, 208, 255)
+                : Color.FromArgb(255, 17, 94, 163));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOnPressedBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 42, 167, 232)
+                : Color.FromArgb(255, 12, 59, 94));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOnStrokeBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 76, 194, 255)
+                : Color.FromArgb(255, 15, 108, 189));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOffFillBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 76, 76, 76)
+                : Color.FromArgb(255, 229, 229, 229));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOffHoverBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 90, 90, 90)
+                : Color.FromArgb(255, 218, 218, 218));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOffPressedBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 104, 104, 104)
+                : Color.FromArgb(255, 200, 200, 200));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOffStrokeBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 144, 144, 144)
+                : Color.FromArgb(255, 138, 138, 138));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOnKnobBrush",
+            Color.FromArgb(255, 255, 255, 255));
+        SetBrushColor(
+            resources,
+            "ToggleSwitchOffKnobBrush",
+            _darkTheme
+                ? Color.FromArgb(255, 218, 218, 218)
+                : Color.FromArgb(255, 90, 90, 90));
+
         SetBrushColor(
             resources,
             "ThemedAccentButtonBackgroundBrush",
-            _darkTheme ? color : buttonSurface);
+            _fixedDark ? FixedDarkButtonColor : _darkTheme ? color : buttonSurface);
         SetBrushColor(
             resources,
             "ThemedAccentButtonBorderBrush",
-            _darkTheme ? color : controlBorder);
+            _fixedDark ? FixedDarkBorderColor : _darkTheme ? color : controlBorder);
         SetBrushColor(
             resources,
             "LegacyAccountControlBackgroundBrush",
@@ -242,20 +366,32 @@ internal sealed class UiColorService
         SetBrushColor(
             resources,
             "LoadoutSlotLineBrush",
-            _darkTheme ? color : Color.FromArgb(255, 146, 155, 167));
+            _fixedDark
+                ? Color.FromArgb(255, 154, 154, 164)
+                : _darkTheme
+                    ? color
+                    : Color.FromArgb(255, 146, 155, 167));
 
-        var heading = _darkTheme
-            ? Color.FromArgb(255, 245, 243, 255)
-            : Color.FromArgb(255, 0, 0, 0);
-        var body = _darkTheme
-            ? Color.FromArgb(255, 233, 231, 255)
-            : Color.FromArgb(255, 17, 17, 17);
-        var secondary = _darkTheme
-            ? Color.FromArgb(255, 233, 231, 255)
-            : Color.FromArgb(255, 74, 74, 74);
-        var muted = _darkTheme
-            ? Color.FromArgb(255, 184, 180, 240)
-            : Color.FromArgb(255, 82, 82, 82);
+        var heading = _fixedDark
+            ? Color.FromArgb(255, 255, 255, 255)
+            : _darkTheme
+                ? Color.FromArgb(255, 245, 243, 255)
+                : Color.FromArgb(255, 0, 0, 0);
+        var body = _fixedDark
+            ? Color.FromArgb(255, 245, 245, 245)
+            : _darkTheme
+                ? Color.FromArgb(255, 233, 231, 255)
+                : Color.FromArgb(255, 17, 17, 17);
+        var secondary = _fixedDark
+            ? Color.FromArgb(255, 220, 220, 220)
+            : _darkTheme
+                ? Color.FromArgb(255, 233, 231, 255)
+                : Color.FromArgb(255, 74, 74, 74);
+        var muted = _fixedDark
+            ? Color.FromArgb(255, 170, 170, 176)
+            : _darkTheme
+                ? Color.FromArgb(255, 184, 180, 240)
+                : Color.FromArgb(255, 82, 82, 82);
         SetBrushColor(resources, "AuroraTextHeadingBrush", heading);
         SetBrushColor(resources, "AuroraTextBodyBrush", body);
         SetBrushColor(resources, "AuroraTextSecondaryBrush", secondary);
@@ -322,7 +458,8 @@ internal sealed class UiColorService
             return "Light";
         }
 
-        if (string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(theme, "FixedDark", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase))
         {
             return "Dark";
         }
@@ -343,6 +480,10 @@ internal sealed class UiColorService
             _ => ElementTheme.Default
         };
 
+    /// <summary>只有「自定义」主题允许用户颜色和自定义背景。</summary>
+    internal static bool UsesCustomUiColor(string? theme) =>
+        string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase);
+
     private static bool IsDarkTheme(string? theme, Color customColor)
     {
         if (string.Equals(theme, "Custom", StringComparison.OrdinalIgnoreCase))
@@ -351,7 +492,8 @@ internal sealed class UiColorService
             return RelativeLuminance(customColor) < 0.18;
         }
 
-        return string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase) ||
+        return string.Equals(theme, "FixedDark", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(theme, "Dark", StringComparison.OrdinalIgnoreCase) ||
             (string.Equals(theme, "Default", StringComparison.OrdinalIgnoreCase) &&
                 Application.Current.RequestedTheme == ApplicationTheme.Dark);
     }

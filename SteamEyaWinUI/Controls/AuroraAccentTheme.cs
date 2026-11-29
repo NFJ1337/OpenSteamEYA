@@ -35,6 +35,62 @@ internal static class AuroraAccentTheme
         button.Resources["ButtonForegroundPressed"] = foreground;
     }
 
+    /// <summary>固定深色使用与账号管理页一致的半透明卡片按钮，而不是强调色实心按钮。</summary>
+    public static void ApplyNeutralDark(Button button, TextBlock label, FontIcon icon)
+    {
+        var resources = Application.Current.Resources;
+        var background = CloneBrush(resources, "CustomUiButtonBrush");
+        var border = CloneBrush(resources, "CustomUiBorderBrush");
+        var foreground = CloneBrush(resources, "AuroraTextHeadingBrush");
+        var hover = new SolidColorBrush(Blend(background.Color, Colors.White, 0.08));
+        var pressed = new SolidColorBrush(Blend(background.Color, Colors.White, 0.14));
+
+        button.Background = background;
+        button.BorderBrush = border;
+        button.BorderThickness = new Thickness(1);
+        button.Foreground = foreground;
+        label.Foreground = foreground;
+        icon.Foreground = foreground;
+
+        button.Resources["ButtonBackground"] = background;
+        button.Resources["ButtonBackgroundPointerOver"] = hover;
+        button.Resources["ButtonBackgroundPressed"] = pressed;
+        button.Resources["ButtonBorderBrush"] = border;
+        button.Resources["ButtonBorderBrushPointerOver"] = border;
+        button.Resources["ButtonBorderBrushPressed"] = border;
+        button.Resources["ButtonForeground"] = foreground;
+        button.Resources["ButtonForegroundPointerOver"] = foreground;
+        button.Resources["ButtonForegroundPressed"] = foreground;
+    }
+
+    /// <summary>浅色使用与账号管理页一致的中性按钮：浅底、灰边、深色文字。</summary>
+    public static void ApplyNeutralLight(Button button, TextBlock label, FontIcon icon)
+    {
+        var resources = Application.Current.Resources;
+        var background = CloneBrush(resources, "CustomUiButtonBrush");
+        var hover = CloneBrush(resources, "CustomUiMutedBrush");
+        var pressed = CloneBrush(resources, "AuroraTableHeaderBrush");
+        var border = CloneBrush(resources, "CustomUiBorderBrush");
+        var foreground = CloneBrush(resources, "AuroraTextHeadingBrush");
+
+        button.Background = background;
+        button.BorderBrush = border;
+        button.BorderThickness = new Thickness(1);
+        button.Foreground = foreground;
+        label.Foreground = foreground;
+        icon.Foreground = foreground;
+
+        button.Resources["ButtonBackground"] = background;
+        button.Resources["ButtonBackgroundPointerOver"] = hover;
+        button.Resources["ButtonBackgroundPressed"] = pressed;
+        button.Resources["ButtonBorderBrush"] = border;
+        button.Resources["ButtonBorderBrushPointerOver"] = border;
+        button.Resources["ButtonBorderBrushPressed"] = border;
+        button.Resources["ButtonForeground"] = foreground;
+        button.Resources["ButtonForegroundPointerOver"] = foreground;
+        button.Resources["ButtonForegroundPressed"] = foreground;
+    }
+
     /// <summary>
     /// 下拉框：背景、边框、文字都换成主题色（含悬停/按下/失焦态）。
     /// 只覆盖颜色资源，不改模板，所以下拉展开的列表仍沿用系统样式。

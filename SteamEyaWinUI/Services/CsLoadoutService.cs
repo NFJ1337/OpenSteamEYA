@@ -14,6 +14,15 @@ internal sealed class CsLoadoutService
         Timeout = TimeSpan.FromSeconds(30)
     };
 
+    private static HttpClient CurrentHttpClient
+    {
+        get
+        {
+            var transport = ManualQueryProxyService.ActiveBlackLoginTransport;
+            return transport?.WebProxy is null ? HttpClient : transport.HttpClient;
+        }
+    }
+
     // 一键装配整套预设：把两阵营各槽位的原版武器（itemdef）一次性写入，读回校验。
     public async Task<CsLoadoutApplyResult> ApplyPresetAsync(
         CsLoadoutPreset preset,
@@ -85,7 +94,9 @@ internal sealed class CsLoadoutService
                 }
             }
 
-            await using var cmClient = new SteamCmClient(HttpClient);
+            await using var cmClient = new SteamCmClient(
+                CurrentHttpClient,
+                ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy);
             await cmClient.ConnectAndLogOnAsync(refreshToken, steamId, cancellationToken);
 
             try

@@ -45,7 +45,15 @@ internal sealed class SteamVerifyService
             throw new InvalidOperationException(Loc.T("Login_Error_LicenseKeyRequired"));
         }
 
-        var (response, body) = await SendWithRetryAsync(key, cancellationToken);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(300),
+            allowAutoRedirect: true);
+        proxyClient?.DefaultRequestHeaders.UserAgent.ParseAdd("SteamEYA-Verify");
+        var httpClient = proxyClient ?? HttpClient;
+        var (response, body) = await SendWithRetryAsync(
+            key,
+            httpClient,
+            cancellationToken);
         using (response)
         {
             if (!response.IsSuccessStatusCode)
@@ -80,6 +88,7 @@ internal sealed class SteamVerifyService
 
     private static async Task<(HttpResponseMessage Response, string Body)> SendWithRetryAsync(
         string key,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
@@ -94,7 +103,7 @@ internal sealed class SteamVerifyService
             attemptCts.CancelAfter(AttemptTimeout);
             try
             {
-                var response = await HttpClient.SendAsync(request, attemptCts.Token);
+                var response = await httpClient.SendAsync(request, attemptCts.Token);
                 var body = await response.Content.ReadAsStringAsync(attemptCts.Token);
 
                 // 5xx 是上游/边缘节点的瞬时故障（实测同一卡密重试即成功）；4xx 是确定性答复，直接交给调用方。

@@ -62,7 +62,7 @@
             <SolidColorBrush x:Key="LegacyAccountControlDisabledBackgroundBrush" Color="#00000000" />
             <SolidColorBrush x:Key="LegacyAccountControlDisabledBorderBrush" Color="#00000000" />
             <SolidColorBrush x:Key="LegacyAccountControlDisabledForegroundBrush" Color="#FF8A8A8A" />
-            <Thickness x:Key="TableRowSeparatorThickness">0</Thickness>
+            <Thickness x:Key="TableRowSeparatorThickness">0,0,0,1</Thickness>
             <!-- 所有文本输入控件统一跟随应用主题，避免 WinUI 深色主题的聚焦态切到黑底。 -->
             <StaticResource x:Key="ButtonForeground" ResourceKey="AuroraTextBodyBrush" />
             <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="AuroraTextHeadingBrush" />
@@ -163,6 +163,43 @@
             <SolidColorBrush x:Key="ScrollBarTrackFillDisabled" Color="Transparent" />
             <SolidColorBrush x:Key="ScrollBarTrackStroke" Color="Transparent" />
 
+            <!-- 高对比开关：由 UiColorService 按明暗主题覆盖，避免开启态与背景混在一起。 -->
+            <SolidColorBrush x:Key="ToggleSwitchOnFillBrush" Color="#FF0F6CBD" />
+            <SolidColorBrush x:Key="ToggleSwitchOnHoverBrush" Color="#FF115EA3" />
+            <SolidColorBrush x:Key="ToggleSwitchOnPressedBrush" Color="#FF0C3B5E" />
+            <SolidColorBrush x:Key="ToggleSwitchOnStrokeBrush" Color="#FF0F6CBD" />
+            <SolidColorBrush x:Key="ToggleSwitchOffFillBrush" Color="#FFE5E5E5" />
+            <SolidColorBrush x:Key="ToggleSwitchOffHoverBrush" Color="#FFDADADA" />
+            <SolidColorBrush x:Key="ToggleSwitchOffPressedBrush" Color="#FFC8C8C8" />
+            <SolidColorBrush x:Key="ToggleSwitchOffStrokeBrush" Color="#FF8A8A8A" />
+            <SolidColorBrush x:Key="ToggleSwitchOnKnobBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="ToggleSwitchOffKnobBrush" Color="#FF5A5A5A" />
+            <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="ToggleSwitchOnFillBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="ToggleSwitchOnHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="ToggleSwitchOnPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOnDisabled" ResourceKey="ToggleSwitchOnFillBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="ToggleSwitchOnStrokeBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="ToggleSwitchOnHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="ToggleSwitchOnPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOnDisabled" ResourceKey="ToggleSwitchOnFillBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="ToggleSwitchOffFillBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="ToggleSwitchOffHoverBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="ToggleSwitchOffPressedBrush" />
+            <StaticResource x:Key="ToggleSwitchFillOffDisabled" ResourceKey="ToggleSwitchOffFillBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="ToggleSwitchOffStrokeBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="ToggleSwitchOffStrokeBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="ToggleSwitchOffStrokeBrush" />
+            <StaticResource x:Key="ToggleSwitchStrokeOffDisabled" ResourceKey="ToggleSwitchOffStrokeBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="ToggleSwitchOnKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="ToggleSwitchOnKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="ToggleSwitchOnKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOnDisabled" ResourceKey="ToggleSwitchOnKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="ToggleSwitchOffKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="ToggleSwitchOffKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="ToggleSwitchOffKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="ToggleSwitchOffKnobBrush" />
+            <StaticResource x:Key="ToggleSwitchKnobStrokeOn" ResourceKey="ToggleSwitchOnStrokeBrush" />
+
             <!-- 全局控件圆角，后续新增控件默认沿用主题 UI 的圆角。 -->
             <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
             <CornerRadius x:Key="CardCornerRadius">16</CornerRadius>
@@ -214,6 +251,20 @@
                 <Setter Property="Padding" Value="12,6" />
                 <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+            <Style
+                x:Key="UiTintAccountDropDownButtonStyle"
+                TargetType="DropDownButton"
+                BasedOn="{StaticResource UiTintDropDownButtonStyle}">
+                <Setter Property="Background" Value="{ThemeResource LegacyAccountControlBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource LegacyAccountControlBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Foreground" Value="{ThemeResource LegacyAccountControlForegroundBrush}" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="MinHeight" Value="36" />
+                <Setter Property="Padding" Value="12,6" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="Normal" />
             </Style>
             <Style x:Key="UiTintComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />

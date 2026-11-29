@@ -55,7 +55,11 @@ internal sealed partial class SteamProfileService
         // 必须经 CM 已登录会话换 web access token：GenerateAccessTokenForApp / finalizelogin 在匿名 web 上
         // 一律 AccessDenied(15)，这类 token 需要一个已认证会话来激活。与「清创意工坊订阅」同一套机制。
         progress?.Report(Loc.T("Profile_Progress_Connecting"));
-        await using var cmClient = new SteamCmClient(HttpClient);
+        using var proxyClient = ManualQueryProxyService.TryCreateBlackLoginHttpClient(
+            TimeSpan.FromSeconds(60));
+        var httpClient = proxyClient ?? HttpClient;
+        var webProxy = ManualQueryProxyService.ActiveBlackLoginTransport?.WebProxy;
+        await using var cmClient = new SteamCmClient(httpClient, webProxy);
         await cmClient.ConnectAndLogOnAsync(eyaToken, token.SteamId, cancellationToken);
 
         progress?.Report(Loc.T("Profile_Progress_GettingWebSession"));
@@ -75,6 +79,7 @@ internal sealed partial class SteamProfileService
                 trimmedRealName,
                 trimmedSummary,
                 session,
+                httpClient,
                 cancellationToken);
             profileApplied = profileStep.Applied;
             profileError = profileStep.Error;
@@ -98,6 +103,7 @@ internal sealed partial class SteamProfileService
                         token.SteamId,
                         request.AvatarImagePath!,
                         session,
+                        httpClient,
                         cancellationToken),
                     cancellationToken);
             }
@@ -119,6 +125,7 @@ internal sealed partial class SteamProfileService
                     () => ClearAliasHistoryAsync(
                         token.SteamId,
                         session,
+                        httpClient,
                         cancellationToken),
                     cancellationToken);
             }
@@ -170,6 +177,7 @@ internal sealed partial class SteamProfileService
         string? realName,
         string? summary,
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         string? webError = null;
@@ -182,6 +190,7 @@ internal sealed partial class SteamProfileService
                 realName,
                 summary,
                 session,
+                httpClient,
                 cancellationToken);
             if (webApplied)
             {
@@ -266,10 +275,15 @@ internal sealed partial class SteamProfileService
         string? realName,
         string? summary,
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         // 先读当前资料：web 保存走整张 profile 表单，用户留空的字段以现值回填，避免被清空。
-        var current = await TryGetCurrentProfileAsync(steamId, session, cancellationToken);
+        var current = await TryGetCurrentProfileAsync(
+            steamId,
+            session,
+            httpClient,
+            cancellationToken);
 
         // 用户没改昵称且现值也读不到时中止：昵称是必填字段，空 personaName 会让 Steam 整体拒绝这张表单
         // （万一被接受反而会清空昵称）。
@@ -297,7 +311,7 @@ internal sealed partial class SteamProfileService
         request.Headers.Add("Cookie", session.CookieHeader);
         request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-        using var response = await HttpClient.SendAsync(request, cancellationToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
 
         // 3xx：会话不被接受时会被导向登录页等；按会话失效处理，绝不跟随到外部域名。
         if (response.StatusCode is >= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest)
@@ -317,6 +331,7 @@ internal sealed partial class SteamProfileService
     private static async Task<ProfileFields> TryGetCurrentProfileAsync(
         string steamId,
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         try
@@ -324,6 +339,7 @@ internal sealed partial class SteamProfileService
             var html = await GetFollowingRedirectsAsync(
                 new Uri($"https://steamcommunity.com/profiles/{steamId}/edit/info"),
                 session.CookieHeader,
+                httpClient,
                 cancellationToken);
             var fields = ParseProfileFields(html);
             if (fields == ProfileFields.Empty)
@@ -432,6 +448,7 @@ internal sealed partial class SteamProfileService
         string steamId,
         string imagePath,
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         var bytes = await File.ReadAllBytesAsync(imagePath, cancellationToken);
@@ -451,7 +468,7 @@ internal sealed partial class SteamProfileService
         request.Headers.Add("User-Agent", "Mozilla/5.0");
         request.Headers.Referrer = new Uri($"https://steamcommunity.com/profiles/{steamId}/edit/avatar");
 
-        using var response = await HttpClient.SendAsync(request, cancellationToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
 
         if (response.StatusCode is >= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest)
         {
@@ -501,6 +518,7 @@ internal sealed partial class SteamProfileService
     private static async Task<(bool Success, string? Error)> ClearAliasHistoryAsync(
         string steamId,
         SteamWebSession session,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         var form = new FormUrlEncodedContent(new[]
@@ -514,7 +532,7 @@ internal sealed partial class SteamProfileService
         request.Headers.Add("Cookie", session.CookieHeader);
         request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-        using var response = await HttpClient.SendAsync(request, cancellationToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
 
         if (response.StatusCode is >= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest)
         {
@@ -552,6 +570,7 @@ internal sealed partial class SteamProfileService
     private static async Task<string> GetFollowingRedirectsAsync(
         Uri uri,
         string cookieHeader,
+        HttpClient httpClient,
         CancellationToken cancellationToken)
     {
         var current = uri;
@@ -561,7 +580,7 @@ internal sealed partial class SteamProfileService
             request.Headers.Add("Cookie", cookieHeader);
             request.Headers.Add("User-Agent", "Mozilla/5.0");
 
-            var response = await HttpClient.SendAsync(request, cancellationToken);
+            var response = await httpClient.SendAsync(request, cancellationToken);
 
             if (response.StatusCode is not (>= HttpStatusCode.Ambiguous and < HttpStatusCode.BadRequest))
             {

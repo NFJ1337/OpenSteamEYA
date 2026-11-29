@@ -59,7 +59,10 @@ internal sealed class SteamCredentialsAuthService
         CancellationToken cancellationToken,
         HttpClient? httpClient = null)
     {
-        var client = httpClient ?? HttpClient;
+        using var proxyClient = httpClient is null
+            ? ManualQueryProxyService.TryCreateBlackLoginHttpClient(TimeSpan.FromSeconds(30))
+            : null;
+        var client = httpClient ?? proxyClient ?? HttpClient;
         progress?.Report(Loc.T("Creds_Progress_GettingKey"));
         var rsaKey = await GetRsaKeyAsync(accountName, client, cancellationToken);
         var encryptedPassword = EncryptPassword(password, rsaKey.Modulus, rsaKey.Exponent);

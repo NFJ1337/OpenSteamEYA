@@ -360,7 +360,7 @@
                                     Grid.Column="0"
                                     MinWidth="150"
                                     VerticalAlignment="Top"
-                                    Style="{StaticResource UiTintDropDownButtonStyle}">
+                                    Style="{StaticResource UiTintAccountDropDownButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE8EC;" FontSize="14" />
                                         <TextBlock x:Name="CardStoreSourceText" />
@@ -375,7 +375,7 @@
                                     Grid.Column="1"
                                     MinWidth="150"
                                     VerticalAlignment="Top"
-                                    Style="{StaticResource AccentButtonStyle}"
+                                    Style="{StaticResource AuroraGlassButtonStyle}"
                                     Click="CardStoreImportButton_Click">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE710;" FontSize="14" />
@@ -487,7 +487,7 @@
                                                 <Button
                                                     MinWidth="0"
                                                     Padding="10,4"
-                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    Style="{StaticResource AuroraGlassButtonStyle}"
                                                     Tag="{x:Bind}"
                                                     Click="CardStoreGoLoginButton_Click">
                                                     <TextBlock Text="{loc:Localize Key=CardStore_Btn_GoLogin}" />
@@ -495,7 +495,7 @@
                                                 <Button
                                                     MinWidth="0"
                                                     Padding="10,4"
-                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    Style="{StaticResource AuroraGlassButtonStyle}"
                                                     Tag="{x:Bind}"
                                                     Click="CardStoreGoVerifyButton_Click">
                                                     <TextBlock Text="{loc:Localize Key=CardStore_Btn_NaiweiVerify}" />
@@ -503,7 +503,7 @@
                                                 <Button
                                                     MinWidth="0"
                                                     Padding="10,4"
-                                                    Style="{StaticResource AccentButtonStyle}"
+                                                    Style="{StaticResource AuroraGlassButtonStyle}"
                                                     Tag="{x:Bind}"
                                                     Click="CardStoreDeleteButton_Click">
                                                     <TextBlock Text="{loc:Localize Key=CardStore_Btn_Delete}" />
@@ -537,7 +537,7 @@
                                     x:Name="TokenUpstreamButton"
                                     MinWidth="166"
                                     HorizontalAlignment="Left"
-                                    Style="{StaticResource UiTintDropDownButtonStyle}">
+                                    Style="{StaticResource UiTintAccountDropDownButtonStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE8EC;" FontSize="14" />
                                         <TextBlock x:Name="TokenUpstreamText" />
