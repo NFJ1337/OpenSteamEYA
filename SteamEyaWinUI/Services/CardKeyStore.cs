@@ -17,7 +17,7 @@ internal sealed partial class CardKeyStoreJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// 「黑号存储」：把还没登录过的卡密攒在本地（数据目录的 card-keys.json），
-/// 支持按来源（奶味 / 伊万·路飞）导入、验号、删除，以及把某条送去 Token 登录。
+/// 支持按上游来源导入、验号、删除，以及把某条送去 Token 登录。
 ///
 /// 写盘与账号历史那套一致：先写 .tmp 再原子替换，替换前留一份 .bak —— 中途断电也不会把文件写坏。
 /// 卡密原样保存（只去首尾空白），不做大小写/分隔符之类的规范化。

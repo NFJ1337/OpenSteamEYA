@@ -71,6 +71,12 @@ internal sealed class SteamLicenseClient
     public static SteamUpstreamServer Xiaozhe { get; } = new("小泽", "http://111.170.18.37:9095");
 
     /// <summary>
+    /// 「游戏玩家」平台：参考「游戏玩家上号器」使用的 SteamEYAUserLogin 客户端，
+    /// 取名走新版接口 GET /api/v1/redeem?key=（服务端 111.170.18.31:9095）。
+    /// </summary>
+    public static SteamUpstreamServer GamePlayer { get; } = new("游戏玩家", "http://111.170.18.31:9095");
+
+    /// <summary>
     /// 「Apex杨小美」：把 SteamEYAToolNew 里的「杨小美1」（111.170.150.94:9099）与「杨小美2」
     /// （45.205.17.32:5000）两条上游合成一个入口（2026-09-30 用户要求：两个端口的登录合一块、
     /// 排在小泽后面、改名 Apex杨小美）。两家走的都是经典 /keygetdata（8 字节头 + zlib JSON）。

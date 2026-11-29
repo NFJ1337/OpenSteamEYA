@@ -33,7 +33,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
     private SteamAccountData? _tokenUpstreamCachedAccount;
     private string? _tokenUpstreamCachedKey;
 
-    /// <summary>小谢平台的新版取名客户端（服务端 111.170.18.31:9095，协议与奶味新版接口相同）。</summary>
+    /// <summary>小谢 / 游戏玩家共用的新版取名客户端（服务端 111.170.18.31:9095）。</summary>
     private static readonly NaiweiRedeemClient XiaoxieRedeemClient = new(SteamLicenseClient.Xiaoxie.BaseUrl);
 
     /// <summary>小泽平台的新版取名客户端（服务端 111.170.18.37:9095，与奶味同平台；用作小泽 /keygettoken 失败后的回退）。</summary>
@@ -1083,6 +1083,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		{
 			ShowStatus(Loc.T("Login_Status_LicenseResolveCancelled"), InfoBarSeverity.Informational);
 		}
+		catch (NaiweiRedeemException ex2) when (ex2.IsSilent)
+		{
+			MainWindow.Instance?.HideStatus();
+		}
 		catch (Exception ex2)
 		{
 			ShowStatus(ex2.Message, InfoBarSeverity.Error);
@@ -1253,14 +1257,15 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
 	// ---------- Token 登录的「上游服务器」（奶味默认；伊万/路飞 已并入本页） ----------
 
-	/// <summary>铺好上游下拉：奶味（默认，排第一）、小谢、伊万/小岛、路飞、小泽、Apex杨小美（最后）。</summary>
-	/// <remarks>小泽、Apex杨小美依次排在最后（用户要求）；默认选中仍是奶味。</remarks>
+	/// <summary>铺好上游下拉：奶味（默认，排第一）、小谢、伊万/小岛、路飞、小泽、游戏玩家、Apex杨小美（最后）。</summary>
+	/// <remarks>游戏玩家紧挨小泽下方，Apex杨小美保持在最后；默认选中仍是奶味。</remarks>
 	private void InitializeTokenUpstreamModule()
 	{
 		// 顺序按用户要求：奶味排第一并作为默认选中；其后小谢落在伊万/小岛上面，再是路飞，小泽排最后。
 		var servers = new List<SteamUpstreamServer> { SteamLicenseClient.Upstream, SteamLicenseClient.Xiaoxie };
 		servers.AddRange(SteamLicenseClient.IvanLuffyServers);
 		servers.Add(SteamLicenseClient.Xiaozhe);
+		servers.Add(SteamLicenseClient.GamePlayer);
 		// Apex杨小美：杨小美1 + 杨小美2 两条线路合成一条，排最后（用户要求）。
 		servers.Add(SteamLicenseClient.ApexYangXiaomei);
 		foreach (var server in servers)
@@ -1310,7 +1315,8 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 	/// <summary>
 	/// 按当前选的上游解析卡密：
 	///   · 奶味 —— 先走账号核验按钮同款的新版 SSE 取名接口，兼容新版卡密；失败再回退 keygettoken；
-	///   · 伊万 / 路飞 —— 走各自上游的取名接口（keygetdata，与黑号存储同一套）；小谢只有新版接口，不回退；
+	///   · 小谢 / 游戏玩家 —— 走新版 SSE 取名接口，兼容新版卡密，不回退旧接口；
+	///   · 伊万 / 路飞 —— 走各自上游的取名接口（keygetdata，与黑号存储同一套）；
 	///   · 小泽 —— 走 /keygettoken（纯文本 SteamID----Token；与奶味同主机不同路由，同样不回退）；
 	///   · Apex杨小美 —— 杨小美1 / 杨小美2 两条 /keygetdata 线路合成一条，依次尝试。
 	/// </summary>
@@ -1319,10 +1325,11 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		var key = licenseKey.Trim();
 		var upstream = _tokenUpstream ?? SteamLicenseClient.Upstream;
 
-		// 小谢：与奶味新版接口同一套协议，只是主机/端口不同（解包「小谢平台上号器.exe」确认）。
+		// 小谢 / 游戏玩家：与奶味新版接口同一套协议，只是主机/端口不同（解析对应上号器确认）。
 		// 取名走的是同一个 RedeemNewKeyAsync（同一个 NaiweiRedeemClient、同一套 SSE 解析与账号映射），
 		// 唯一差别是它没有旧的 keygetdata/keygettoken 链路，所以失败就是失败，不做事后回退。
-		if (Equals(upstream, SteamLicenseClient.Xiaoxie))
+		if (Equals(upstream, SteamLicenseClient.Xiaoxie) ||
+			Equals(upstream, SteamLicenseClient.GamePlayer))
 		{
 			if (_tokenUpstreamCachedAccount is not null &&
 				string.Equals(_tokenUpstreamCachedKey, key, StringComparison.Ordinal))
@@ -1330,10 +1337,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 				return _tokenUpstreamCachedAccount;
 			}
 
-			var xiaoxieAccount = await RedeemNewKeyAsync(XiaoxieRedeemClient, key, cancellationToken);
-			_tokenUpstreamCachedAccount = xiaoxieAccount;
+			var redeemAccount = await RedeemNewKeyAsync(XiaoxieRedeemClient, key, cancellationToken);
+			_tokenUpstreamCachedAccount = redeemAccount;
 			_tokenUpstreamCachedKey = key;
-			return xiaoxieAccount;
+			return redeemAccount;
 		}
 
 		// 小泽：上游记录取自 SteamEYATool 的「小泽」那条（BaseUrl http://111.170.18.37:9095 + 路径 /keygettoken），
@@ -1353,6 +1360,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 				xiaozheAccount = await AppState.LicenseClient.GetAccountDataViaKeyTokenAsync(key, upstream, cancellationToken);
 			}
 			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch (NaiweiRedeemException ex) when (ex.IsSilent)
 			{
 				throw;
 			}
@@ -1400,6 +1411,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 				return redeemedAccount;
 			}
 			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch (NaiweiRedeemException ex) when (ex.IsSilent)
 			{
 				throw;
 			}
@@ -1467,6 +1482,11 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(Loc.T("Login_Status_LicenseResolveCancelled"), InfoBarSeverity.Informational);
 			return;
 		}
+		catch (NaiweiRedeemException ex) when (ex.IsSilent)
+		{
+			MainWindow.Instance?.HideStatus();
+			return;
+		}
 		catch (Exception ex)
 		{
 			AppLog.Warn($"Token 登录卡密解析失败（上游 {TokenUpstreamText.Text}）：{ex.Message}");
@@ -1483,17 +1503,17 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 	}
 	// ---------- 「黑号存储」模块（还没登录过的卡密：导入 / 验号 / 删除 / 送去 Token 登录） ----------
 
-	/// <summary>导入时选的来源：奶味 / 小谢 / 伊万·路飞 / 小泽 / Apex杨小美（默认奶味）。</summary>
+	/// <summary>导入时选的来源：奶味 / 小谢 / 伊万·路飞 / 小泽 / 游戏玩家 / Apex杨小美（默认奶味）。</summary>
 	private string _cardStoreSource = CardKeyEntry.SourceNaiwei;
 
 
 	private bool IsCardStoreMode => ModeSelector.SelectedItem == CardStoreModeItem;
 
-	/// <summary>铺好来源下拉（奶味 / 小谢 / 伊万 / 路飞 / 小泽 / Apex杨小美），并按已存内容刷一遍列表。</summary>
+	/// <summary>铺好来源下拉（奶味 / 小谢 / 伊万 / 路飞 / 小泽 / 游戏玩家 / Apex杨小美），并按已存内容刷一遍列表。</summary>
 	private void InitializeCardStoreModule()
 	{
-		// 来源顺序与 Token 登录的「上游服务器」下拉一致：奶味（默认）-> 小谢 -> 伊万/小岛 -> 路飞 -> 小泽（最后）。
-		foreach (var source in new[] { CardKeyEntry.SourceNaiwei, CardKeyEntry.SourceXiaoxie, CardKeyEntry.SourceIvan, CardKeyEntry.SourceLuffy, CardKeyEntry.SourceXiaozhe, CardKeyEntry.SourceApexYangXiaomei })
+		// 来源顺序与 Token 登录的「上游服务器」下拉一致：游戏玩家紧跟小泽，Apex杨小美保持最后。
+		foreach (var source in new[] { CardKeyEntry.SourceNaiwei, CardKeyEntry.SourceXiaoxie, CardKeyEntry.SourceIvan, CardKeyEntry.SourceLuffy, CardKeyEntry.SourceXiaozhe, CardKeyEntry.SourceGamePlayer, CardKeyEntry.SourceApexYangXiaomei })
 		{
 			var item = new MenuFlyoutItem
 			{
@@ -1520,18 +1540,19 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 	private void UpdateCardStoreSourceText() =>
 		CardStoreSourceText.Text = Loc.T(CardStoreSourceNameKey(_cardStoreSource));
 
-	/// <summary>来源文案键：奶味 / 小谢 / 伊万 / 路飞 / 小泽 / Apex杨小美（认不出来的历史值按奶味显示）。</summary>
+	/// <summary>来源文案键：奶味 / 小谢 / 伊万 / 路飞 / 小泽 / 游戏玩家 / Apex杨小美（认不出来的历史值按奶味显示）。</summary>
 	private static string CardStoreSourceNameKey(string source) => CardStoreSourceKind(source) switch
 	{
 		CardKeyEntry.SourceIvan => "CardStore_Source_Ivan",
 		CardKeyEntry.SourceLuffy => "CardStore_Source_Luffy",
 		CardKeyEntry.SourceXiaoxie => "CardStore_Source_Xiaoxie",
 		CardKeyEntry.SourceXiaozhe => "CardStore_Source_Xiaozhe",
+		CardKeyEntry.SourceGamePlayer => "CardStore_Source_GamePlayer",
 		CardKeyEntry.SourceApexYangXiaomei => "CardStore_Source_ApexYangXiaomei",
 		_ => "CardStore_Source_Naiwei"
 	};
 
-	/// <summary>把来源规整成六种之一：奶味 / 小谢 / 伊万 / 路飞 / 小泽 / Apex杨小美（含早期存过的 ivanluffy、tokenlogin）。</summary>
+	/// <summary>把来源规整成七种之一：奶味 / 小谢 / 伊万 / 路飞 / 小泽 / 游戏玩家 / Apex杨小美（含早期存过的 ivanluffy、tokenlogin）。</summary>
 	private static string CardStoreSourceKind(string source)
 	{
 		if (string.Equals(source, CardKeyEntry.SourceIvan, StringComparison.Ordinal) ||
@@ -1554,6 +1575,11 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		if (string.Equals(source, CardKeyEntry.SourceXiaozhe, StringComparison.Ordinal))
 		{
 			return CardKeyEntry.SourceXiaozhe;
+		}
+
+		if (string.Equals(source, CardKeyEntry.SourceGamePlayer, StringComparison.Ordinal))
+		{
+			return CardKeyEntry.SourceGamePlayer;
 		}
 
 		return string.Equals(source, CardKeyEntry.SourceApexYangXiaomei, StringComparison.Ordinal)
@@ -1802,6 +1828,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
 			CardKeyEntry.SourceLuffy => SteamLicenseClient.IvanLuffyServers[1],
 			CardKeyEntry.SourceXiaoxie => SteamLicenseClient.Xiaoxie,
 			CardKeyEntry.SourceXiaozhe => SteamLicenseClient.Xiaozhe,
+			CardKeyEntry.SourceGamePlayer => SteamLicenseClient.GamePlayer,
 			CardKeyEntry.SourceApexYangXiaomei => SteamLicenseClient.ApexYangXiaomei,
 			_ => SteamLicenseClient.Upstream
 		};
@@ -2730,6 +2757,12 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             ShowStatus(Loc.T("Login_Status_LicenseResolveCancelled"), InfoBarSeverity.Informational);
+            return false;
+        }
+        catch (NaiweiRedeemException ex2) when (ex2.IsSilent)
+        {
+            VerifyErrorBar.IsOpen = false;
+            MainWindow.Instance?.HideStatus();
             return false;
         }
         catch (Exception ex2)

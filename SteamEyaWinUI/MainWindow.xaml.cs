@@ -822,6 +822,19 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>立即收起全局状态条，用于上游明确无账号时的静默返回。</summary>
+    public void HideStatus()
+    {
+        if (!DispatcherQueue.HasThreadAccess)
+        {
+            DispatcherQueue.TryEnqueue(HideStatus);
+            return;
+        }
+
+        _statusDismissTimer.Stop();
+        StatusInfoBar.IsOpen = false;
+    }
+
     /// <summary>
     /// 提示条底色：取对话框底色与当前 UI 主题色做不透明混合（不吃透背后的内容），
     /// 每次显示提示前重算，因此在设置里改主题色后立刻生效。混合比例固定 22% 主题色。

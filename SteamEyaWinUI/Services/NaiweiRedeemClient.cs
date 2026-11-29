@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -66,6 +67,12 @@ internal sealed class NaiweiRedeemClient
             request,
             HttpCompletionOption.ResponseHeadersRead,
             cancellationToken);
+        if (response.StatusCode == HttpStatusCode.BadGateway)
+        {
+            // 上游在无账号可分配时可能直接以 502 结束；按用户要求静默终止整次查询。
+            throw new NaiweiRedeemException("HTTP_502", response.ReasonPhrase ?? "Bad Gateway", isSilent: true);
+        }
+
         if (!response.IsSuccessStatusCode)
         {
             throw new InvalidOperationException(Loc.Tf("Login_Verify_Error_Http_Format", (int)response.StatusCode));
@@ -159,6 +166,11 @@ internal sealed class NaiweiRedeemClient
                 var stage = JsonSerializer.Deserialize(payload, NaiweiRedeemJsonContext.Default.NaiweiProgressDto);
                 if (stage is not null)
                 {
+                    if (IsUpstreamEmpty(stage.Stage, stage.Message))
+                    {
+                        throw new NaiweiRedeemException(null, stage.Message ?? string.Empty, isSilent: true);
+                    }
+
                     progress?.Report(new NaiweiRedeemProgress(stage.Percent ?? 0, stage.Stage ?? string.Empty, stage.Message ?? string.Empty));
                 }
 
@@ -170,6 +182,11 @@ internal sealed class NaiweiRedeemClient
 
                 if (result.Ok != true || string.IsNullOrWhiteSpace(result.Eya))
                 {
+                    if (IsUpstreamEmpty(result.Code, null))
+                    {
+                        throw new NaiweiRedeemException(result.Code, Loc.Tf("Login_Redeem_Error_Code_Format", result.Code), isSilent: true);
+                    }
+
                     throw new NaiweiRedeemException(result.Code, DescribeCode(result.Code));
                 }
 
@@ -179,6 +196,29 @@ internal sealed class NaiweiRedeemClient
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// 上游明确表示没有卡密/账号可分配时，调用方应直接返回，不再追加错误提示。
+    /// 优先识别稳定 code，同时兼容当前服务端返回的中文进度文案。
+    /// </summary>
+    private static bool IsUpstreamEmpty(string? codeOrStage, string? message)
+    {
+        if (codeOrStage is not null &&
+            (string.Equals(codeOrStage, "NO_STOCK", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(codeOrStage, "NO_ACCOUNT", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(codeOrStage, "NO_CARD", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(codeOrStage, "NO_LICENSE", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(codeOrStage, "OUT_OF_STOCK", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(codeOrStage, "CARD_UNAVAILABLE", StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        return message is not null &&
+            (message.Contains("未提供该卡密", StringComparison.Ordinal) ||
+             message.Contains("未提供卡密", StringComparison.Ordinal) ||
+             message.Contains("暂无可用账号", StringComparison.Ordinal));
     }
 
     /// <summary>拆 `SteamID64----Token`；SteamID 缺失时从令牌的 sub 字段兜底。</summary>
@@ -229,13 +269,16 @@ internal sealed record NaiweiRedeemProgress(int Percent, string Stage, string Me
 /// <summary>服务端返回的业务失败（带 code，调用方可据此决定是否回退到旧接口）。</summary>
 internal sealed class NaiweiRedeemException : Exception
 {
-    public NaiweiRedeemException(string? code, string message)
+    public NaiweiRedeemException(string? code, string message, bool isSilent = false)
         : base(message)
     {
         Code = code;
+        IsSilent = isSilent;
     }
 
     public string? Code { get; }
+
+    public bool IsSilent { get; }
 }
 
 // ---- 上游 DTO（SSE data 行内的 JSON，camelCase）----

@@ -519,10 +519,6 @@
                 <Border x:Name="TokenLoginPanel" Style="{StaticResource CardBorderStyle}" Visibility="Collapsed">
                     <StackPanel Spacing="14">
                         <TextBlock Text="{x:Bind Strings.Get('Login_Token_Section'), Mode=OneWay}" Style="{StaticResource SectionTitleTextStyle}" />
-                        <TextBlock
-                            Text="{x:Bind Strings.Get('Login_Token_Desc'), Mode=OneWay}"
-                            Foreground="{ThemeResource AuroraTextMutedBrush}"
-                            TextWrapping="Wrap" />
 
                         <!-- 上游服务器：奶味（默认，排第一）/ 小谢 / 伊万·小岛 / 路飞 / 小泽 / Apex杨小美（最后）；操作按钮与服务器控件并排。 -->
                         <Grid ColumnSpacing="16">

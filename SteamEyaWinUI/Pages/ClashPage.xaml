@@ -210,7 +210,7 @@
                                     VerticalAlignment="Center"
                                     Glyph="&#xE73E;"
                                     FontSize="15"
-                                    Foreground="{ThemeResource CustomUiBrush}"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                                     Visibility="{x:Bind CurrentVisibility, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
                                     <TextBlock
