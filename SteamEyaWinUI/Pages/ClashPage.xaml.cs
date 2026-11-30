@@ -658,7 +658,7 @@ public sealed partial class ClashPage : Page, INotifyPropertyChanged
             CloseButtonText = Loc.T("Common_Confirm"),
             DefaultButton = ContentDialogButton.Close
         };
-        await dialog.ShowAsync();
+        await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
     }
 
     private void OnLanguageChanged()

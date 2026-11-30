@@ -158,7 +158,7 @@ internal static class SteamPathCoordinator
                 XamlRoot = xamlRoot
             };
 
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 AppLog.Info("用户取消了手动选择 Steam 安装目录。");
                 return false;

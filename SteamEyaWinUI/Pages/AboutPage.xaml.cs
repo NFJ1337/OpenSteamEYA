@@ -404,7 +404,7 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
             XamlRoot = XamlRoot
         };
 
-        var result = await dialog.ShowAsync();
+        var result = await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         if (result != ContentDialogResult.Primary)
         {
             return;

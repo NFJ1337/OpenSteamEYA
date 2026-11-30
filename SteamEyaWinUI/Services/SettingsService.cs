@@ -369,8 +369,8 @@ internal sealed class AppSettings
     /// <summary>界面语言代码：zh-Hans / en / zh-Hant。null 表示尚未选择（首次启动按系统语言推断）。</summary>
     public string? Language { get; set; }
 
-    /// <summary>主题：Default（跟随系统）/ Light / FixedDark（固定深色）/ Dark（自定义）；首次启动使用固定深色。</summary>
-    public string Theme { get; set; } = "FixedDark";
+    /// <summary>主题：Default（跟随系统）/ Light / FixedDark（固定深色）/ Dark（自定义）；首次启动跟随系统。</summary>
+    public string Theme { get; set; } = "Default";
 
     /// <summary>表格行分隔线自定义颜色，格式 #AARRGGBB 或 #RRGGBB；null 表示跟随主题。</summary>
     public string? TableSeparatorColor { get; set; }
@@ -468,6 +468,12 @@ internal sealed class AppSettings
 
     /// <summary>新版账号管理页面独立使用的分组定义，与历史账号页面的 Groups 完全分开。</summary>
     public List<AccountGroup>? WhiteAccountGroups { get; set; }
+
+    /// <summary>
+    /// 账号管理页面上次选择的分组筛选：null=全部分组，特殊值=未分组，其他值为分组 ID。
+    /// 与账号查询页面的筛选相互独立。
+    /// </summary>
+    public string? LegacyAccountManagementGroupFilterId { get; set; }
 
     /// <summary>是否在登录时把「来源账号」的 CS2 本地设置复制到要登录的账号。</summary>
     public bool Cs2SyncOnLogin { get; set; }

@@ -346,7 +346,8 @@ internal sealed class AccountHistoryService
                     Email = entry.Email?.Trim(),
                     EmailPassword = entry.EmailPassword?.Trim(),
                     LastLoginAt = DateTimeOffset.Now,
-                    IsWhiteAccount = true
+                    IsWhiteAccount = true,
+                    GroupIds = entry.GroupIds?.ToList() ?? []
                 });
                 added++;
             }

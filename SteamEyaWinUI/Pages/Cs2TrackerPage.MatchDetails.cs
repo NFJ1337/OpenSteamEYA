@@ -38,8 +38,7 @@ public sealed partial class Cs2TrackerPage
             Title = "对局详情",
             Content = BuildMatchDetailsLoading(),
             CloseButtonText = "关闭",
-            DefaultButton = ContentDialogButton.Close,
-            Background = ThemeBrush("CustomUiDialogBrush")
+            DefaultButton = ContentDialogButton.Close
         };
         dialog.Resources["ContentDialogMinWidth"] = dialogWidth;
         dialog.Resources["ContentDialogMaxWidth"] = dialogWidth;
@@ -47,7 +46,7 @@ public sealed partial class Cs2TrackerPage
 
         try
         {
-            var showOperation = dialog.ShowAsync();
+            var showOperation = SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
             JsonObject? richMatch = null;
             string? warning = null;
             try
@@ -72,7 +71,7 @@ public sealed partial class Cs2TrackerPage
             dialog.Title = string.IsNullOrWhiteSpace(mapName)
                 ? "对局详情"
                 : $"对局详情 · {MapDisplayName(mapName)}";
-            if (showOperation.Status != AsyncStatus.Completed)
+            if (!showOperation.IsCompleted)
             {
                 dialog.Content = BuildMatchDetailsContent(
                     detailMatch,

@@ -613,7 +613,7 @@ public sealed partial class LoadoutPage : Page, INotifyPropertyChanged
             CloseButtonText = Loc.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }

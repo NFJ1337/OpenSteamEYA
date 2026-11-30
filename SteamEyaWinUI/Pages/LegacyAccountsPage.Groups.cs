@@ -12,6 +12,8 @@ public sealed partial class LegacyAccountsPage
     private const string LegacyUngroupedSentinel = "__legacy_ungrouped__";
     private List<AccountGroup> _legacyGroups = [];
     private string? _legacyGroupFilter;
+    private string? _legacyManagementGroupFilter;
+    private bool _legacyManagementGroupFilterInitialized;
     private bool _legacyGroupDialogActive;
 
     private void LoadLegacyGroups()
@@ -21,7 +23,38 @@ public sealed partial class LegacyAccountsPage
             .OrderBy(group => group.Order)
             .ThenBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        if (!_legacyManagementGroupFilterInitialized)
+        {
+            _legacyManagementGroupFilter = settings.LegacyAccountManagementGroupFilterId;
+            _legacyManagementGroupFilterInitialized = true;
+        }
+
+        var settingsChanged = false;
+        _legacyGroupFilter = NormalizeLegacyGroupFilter(_legacyGroupFilter);
+        var normalizedManagementFilter = NormalizeLegacyGroupFilter(_legacyManagementGroupFilter);
+        if (!string.Equals(normalizedManagementFilter, _legacyManagementGroupFilter, StringComparison.Ordinal))
+        {
+            _legacyManagementGroupFilter = normalizedManagementFilter;
+            settings.LegacyAccountManagementGroupFilterId = normalizedManagementFilter;
+            settingsChanged = true;
+        }
+        if (settingsChanged)
+        {
+            AppState.SettingsService.Save(settings);
+        }
+
         RebuildLegacyGroupFilterMenu();
+        RebuildLegacyManagementGroupFilterMenu();
+    }
+
+    private string? NormalizeLegacyGroupFilter(string? filter)
+    {
+        return string.IsNullOrWhiteSpace(filter)
+            ? null
+            : filter == LegacyUngroupedSentinel ||
+              _legacyGroups.Any(group => string.Equals(group.Id, filter, StringComparison.Ordinal))
+                ? filter
+                : null;
     }
 
     private static List<AccountGroup> GetLegacyGroupDefinitions(AppSettings settings)
@@ -69,6 +102,47 @@ public sealed partial class LegacyAccountsPage
         }
     }
 
+    private void RebuildLegacyManagementGroupFilterMenu()
+    {
+        if (LegacyManagementGroupFilterButton is null ||
+            LegacyManagementGroupFilterFlyout is null)
+        {
+            return;
+        }
+
+        LegacyManagementGroupFilterFlyout.Items.Clear();
+        MenuFlyoutItem? selected = null;
+
+        AddItem(Loc.T("History_Group_Filter_All"), null);
+        foreach (var group in _legacyGroups)
+        {
+            AddItem(group.Name, group.Id);
+        }
+        AddItem(Loc.T("History_Group_Filter_Ungrouped"), LegacyUngroupedSentinel);
+
+        selected ??= LegacyManagementGroupFilterFlyout.Items.FirstOrDefault() as MenuFlyoutItem;
+        _legacyManagementGroupFilter = selected?.Tag as string;
+        LegacyManagementGroupFilterText.Text =
+            selected?.Text ?? Loc.T("History_Group_Filter_All");
+        return;
+
+        void AddItem(string text, string? tag)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = text,
+                Tag = tag
+            };
+            item.Click += LegacyManagementGroupFilterMenuItem_Click;
+            LegacyManagementGroupFilterFlyout.Items.Add(item);
+            if (selected is null &&
+                string.Equals(tag, _legacyManagementGroupFilter, StringComparison.Ordinal))
+            {
+                selected = item;
+            }
+        }
+    }
+
     private void LegacyGroupFilterMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not MenuFlyoutItem item)
@@ -78,23 +152,52 @@ public sealed partial class LegacyAccountsPage
 
         _legacyGroupFilter = item.Tag as string;
         LegacyGroupFilterText.Text = item.Text;
+        RefreshAccountQueryRows();
+    }
+
+    private void LegacyManagementGroupFilterMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem item)
+        {
+            return;
+        }
+
+        _legacyManagementGroupFilter = item.Tag as string;
+        LegacyManagementGroupFilterText.Text = item.Text;
+        var settings = AppState.SettingsService.Load();
+        if (!string.Equals(
+                settings.LegacyAccountManagementGroupFilterId,
+                _legacyManagementGroupFilter,
+                StringComparison.Ordinal))
+        {
+            settings.LegacyAccountManagementGroupFilterId = _legacyManagementGroupFilter;
+            AppState.SettingsService.Save(settings);
+        }
         RebuildRows();
     }
 
-    private bool MatchesLegacyGroupFilter(SteamAccountHistoryItem account)
+    private bool MatchesLegacyGroupFilter(SteamAccountHistoryItem account) =>
+        MatchesLegacyGroupFilter(account, _legacyGroupFilter);
+
+    private bool MatchesLegacyManagementGroupFilter(SteamAccountHistoryItem account) =>
+        MatchesLegacyGroupFilter(account, _legacyManagementGroupFilter);
+
+    private static bool MatchesLegacyGroupFilter(
+        SteamAccountHistoryItem account,
+        string? filter)
     {
-        if (_legacyGroupFilter is null)
+        if (filter is null)
         {
             return true;
         }
 
-        if (_legacyGroupFilter == LegacyUngroupedSentinel)
+        if (filter == LegacyUngroupedSentinel)
         {
             return account.GroupIds is not { Count: > 0 };
         }
 
         return account.GroupIds is { Count: > 0 } &&
-            account.GroupIds.Contains(_legacyGroupFilter);
+            account.GroupIds.Contains(filter);
     }
 
     private void LegacyBatchGroupFlyout_Opening(object sender, object e)
@@ -255,7 +358,7 @@ public sealed partial class LegacyAccountsPage
         _legacyGroupDialogActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return null;
             }
@@ -337,8 +440,7 @@ public sealed partial class LegacyAccountsPage
                 {
                     Text = Loc.Tf("History_Group_Manage_Count_Format", count),
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = FormatHelper.GetStatusBrush(
-                        InfoBarSeverity.Informational)
+                    Foreground = (Brush)Application.Current.Resources["AuroraTextSecondaryBrush"]
                 };
                 var deleteButton = new Button
                 {
@@ -402,7 +504,7 @@ public sealed partial class LegacyAccountsPage
         _legacyGroupDialogActive = true;
         try
         {
-            await dialog.ShowAsync();
+            await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         }
         finally
         {

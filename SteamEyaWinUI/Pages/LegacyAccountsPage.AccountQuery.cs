@@ -63,7 +63,10 @@ public sealed partial class LegacyAccountsPage
         }
 
         var failedOnly = LegacyAccountQueryFailedOnlyCheck?.IsChecked == true;
-        var fingerprint = ComputeWhiteAccountsFingerprint("account-query", failedOnly);
+        var fingerprint = ComputeWhiteAccountsFingerprint(
+            "account-query",
+            failedOnly,
+            _legacyGroupFilter);
         if (_accountQueryRowsFingerprint == fingerprint)
         {
             UpdateAccountQueryFooter();
@@ -85,10 +88,9 @@ public sealed partial class LegacyAccountsPage
             oldRow.PropertyChanged -= OnAccountQueryRowPropertyChanged;
         }
 
-        var accounts = failedOnly
-            ? AppState.WhiteAccounts.Where(account =>
-                IsFailedAccountQueryStatus(account.AccountQueryStatus))
-            : AppState.WhiteAccounts;
+        var accounts = AppState.WhiteAccounts.Where(account =>
+            (!failedOnly || IsFailedAccountQueryStatus(account.AccountQueryStatus)) &&
+            MatchesLegacyGroupFilter(account));
 
         AccountQueryRows.Clear();
         var rowIndex = 0;
@@ -628,7 +630,7 @@ public sealed partial class LegacyAccountsPage
             CloseButtonText = Loc.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return false;
         }
@@ -660,7 +662,7 @@ public sealed partial class LegacyAccountsPage
             CloseButtonText = Loc.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        return await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) == ContentDialogResult.Primary;
     }
 
     private bool TryBuildAccountQueryOptions(out SteamAccountQueryOptions options)
@@ -738,9 +740,9 @@ public sealed partial class LegacyAccountsPage
 
             if (!wasCancelled)
             {
-                foreach (var row in AccountQueryRows)
+                foreach (var row in rows)
                 {
-                    row.IsSelected = false;
+                    row.IsSelected = IsFailedAccountQueryStatus(row.StatusCode);
                 }
 
                 var settings = AppState.SettingsService.Load();
@@ -1255,7 +1257,7 @@ public sealed partial class LegacyAccountsPage
             CloseButtonText = Loc.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }

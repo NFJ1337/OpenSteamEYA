@@ -356,16 +356,16 @@
                                     </Button.Flyout>
                                 </Button>
                                 <DropDownButton
-                                    x:Name="LegacyGroupFilterButton"
+                                    x:Name="LegacyManagementGroupFilterButton"
                                     MinWidth="128"
                                     Style="{StaticResource LegacyIcedDropDownButtonStyle}"
                                     ToolTipService.ToolTip="{x:Bind Strings.Get('History_Group_Filter_Tooltip'), Mode=OneWay}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE8EC;" FontSize="14" />
-                                        <TextBlock x:Name="LegacyGroupFilterText" />
+                                        <TextBlock x:Name="LegacyManagementGroupFilterText" />
                                     </StackPanel>
                                     <DropDownButton.Flyout>
-                                        <MenuFlyout x:Name="LegacyGroupFilterFlyout" />
+                                        <MenuFlyout x:Name="LegacyManagementGroupFilterFlyout" />
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
                                 <Button
@@ -736,6 +736,24 @@
                             <TextBlock Text="{x:Bind Strings.Get('Legacy_Query_Reset'), Mode=OneWay}" />
                         </StackPanel>
                     </Button>
+                    <DropDownButton
+                        x:Name="LegacyGroupFilterButton"
+                        MinWidth="144"
+                        MaxWidth="164"
+                        HorizontalAlignment="Left"
+                        Style="{StaticResource LegacyIcedDropDownButtonStyle}"
+                        ToolTipService.ToolTip="{x:Bind Strings.Get('History_Group_Filter_Tooltip'), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <FontIcon Glyph="&#xE8EC;" FontSize="14" />
+                            <TextBlock
+                                x:Name="LegacyGroupFilterText"
+                                MaxWidth="112"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout x:Name="LegacyGroupFilterFlyout" />
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
                     <CheckBox
                         x:Name="LegacyAccountQueryFailedOnlyCheck"
                         Content="{x:Bind Strings.Get('Legacy_Query_FailedOnly'), Mode=OneWay}"
@@ -1112,6 +1130,114 @@
                     <TextBlock x:Name="LegacyAccountQuerySuccessCountText" Grid.Column="3" VerticalAlignment="Center" Foreground="{StaticResource LegacyStatusAvailableBrush}" />
                     <TextBlock x:Name="LegacyAccountQueryTotalCountText" Grid.Column="4" VerticalAlignment="Center" Foreground="{StaticResource LegacyTextSecondaryBrush}" />
                     <TextBlock x:Name="LegacyAccountQueryLastRunText" Grid.Column="5" VerticalAlignment="Center" Foreground="{StaticResource LegacyTextMutedBrush}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 添加账号：透明外围，主页面保持可见，仅浮出中间卡片。 -->
+        <Grid
+            x:Name="LegacyAddAccountDialogOverlay"
+            Canvas.ZIndex="100"
+            Background="Transparent"
+            IsTabStop="True"
+            KeyDown="LegacyAddAccountDialogOverlay_KeyDown"
+            Opacity="1"
+            Visibility="Collapsed">
+            <Border
+                x:Name="LegacyAddAccountDialogCard"
+                Width="534"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{ThemeResource DialogSurfaceBrush}"
+                BorderBrush="{ThemeResource CustomUiBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Opacity="1"
+                Padding="24">
+                <Grid RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        Text="{x:Bind Strings.Get('Legacy_Dialog_Add_Title'), Mode=OneWay}"
+                        FontSize="20"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AuroraTextBodyBrush}" />
+                    <TextBox
+                        x:Name="LegacyAddAccountTextBox"
+                        Grid.Row="1"
+                        Height="160"
+                        AcceptsReturn="True"
+                        IsSpellCheckEnabled="False"
+                        TextWrapping="Wrap"
+                        PlaceholderText="{x:Bind Strings.Get('Legacy_Dialog_Add_Placeholder'), Mode=OneWay}" />
+                    <Grid Grid.Row="2" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Column="0"
+                            Spacing="6"
+                            HorizontalAlignment="Left">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Common_BatchGroup'), Mode=OneWay}"
+                                Foreground="{ThemeResource AuroraTextBodyBrush}" />
+                            <DropDownButton
+                                x:Name="LegacyAddAccountGroupButton"
+                                Width="180"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource LegacyIcedDropDownButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE8EC;" FontSize="14" />
+                                    <TextBlock
+                                        x:Name="LegacyAddAccountGroupText"
+                                        MaxWidth="130"
+                                        TextTrimming="CharacterEllipsis"
+                                        Text="{x:Bind Strings.Get('History_Group_Filter_Ungrouped'), Mode=OneWay}" />
+                                </StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="LegacyAddAccountGroupFlyout" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <Button
+                            x:Name="LegacyAddAccountManageGroupsButton"
+                            Grid.Column="1"
+                            MinWidth="36"
+                            MinHeight="36"
+                            Padding="0"
+                            VerticalAlignment="Bottom"
+                            Style="{StaticResource LegacyIcedGlassButtonStyle}"
+                            Click="LegacyAddAccountManageGroupsButton_Click"
+                            ToolTipService.ToolTip="{x:Bind Strings.Get('History_Group_Manage'), Mode=OneWay}">
+                            <FontIcon Glyph="&#xE713;" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <Grid Grid.Row="3" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="36"
+                            Style="{StaticResource ThemedDialogPrimaryButtonStyle}"
+                            Content="{x:Bind Strings.Get('Common_Confirm'), Mode=OneWay}"
+                            Click="LegacyAddAccountDialogConfirm_Click" />
+                        <Button
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            MinHeight="36"
+                            Style="{StaticResource ThemedDialogCloseButtonStyle}"
+                            Content="{x:Bind Strings.Get('Common_Cancel'), Mode=OneWay}"
+                            Click="LegacyAddAccountDialogCancel_Click" />
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

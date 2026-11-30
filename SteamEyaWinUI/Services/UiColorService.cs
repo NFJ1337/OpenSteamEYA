@@ -270,6 +270,14 @@ internal sealed class UiColorService
                 ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
                 : Color.FromArgb(255, 252, 252, 252);
         SetBrushColor(resources, "CustomUiDialogBrush", dialogBackground);
+        SetBrushColor(
+            resources,
+            "DialogSurfaceBrush",
+            _fixedDark
+                ? FixedDarkCardColor
+                : _darkTheme
+                    ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
+                    : Color.FromArgb(255, 255, 255, 255));
         SetBrushColor(resources, "CustomUiButtonBrush", buttonSurface);
         SetBrushColor(resources, "CustomUiBorderBrush", controlBorder);
 

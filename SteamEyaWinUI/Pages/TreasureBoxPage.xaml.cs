@@ -343,7 +343,7 @@ public sealed partial class TreasureBoxPage : Page, INotifyPropertyChanged
 
         dialog.Resources["ContentDialogMinWidth"] = 560d;
         dialog.Resources["ContentDialogMaxWidth"] = 920d;
-        await dialog.ShowAsync();
+        await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
     }
     // ---------- 主题色实色按钮（不用透明玻璃底） ----------
 

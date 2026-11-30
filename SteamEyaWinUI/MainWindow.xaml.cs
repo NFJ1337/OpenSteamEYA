@@ -70,6 +70,8 @@ public sealed partial class MainWindow : Window
     /// <summary>主窗口句柄，供文件/目录选择器等 WinRT 互操作（InitializeWithWindow）使用；在 ConfigureWindowSize 中赋值。</summary>
     public static nint Hwnd => s_hwnd;
 
+    internal Panel ThemedDialogHost => DialogHost;
+
     /// <summary>
     /// 打开软件就预热 Steam 侧连接（CM 列表 / DNS / TLS），让「一键查询 / 清空无效账号」
     /// 的第一次点击也不用等冷启动。后台进行、失败只写日志，不占用窗口初始化。
@@ -125,14 +127,8 @@ public sealed partial class MainWindow : Window
             new KeyEventHandler(OnIntroKeyDown),
             handledEventsToo: true);
 
-        // 背景层按系统能力挑：Windows 11 用 Mica；Windows 10 没有 Mica（实测 IsSupported=False），
-        // 这时若仍设 MicaBackdrop，窗口边框/内容缝隙会透出「黑色」底 —— 表现为四周黑边。
-        // 退一档到桌面亚克力（Win10 1809+ 支持），两边都不可用就不设背景层，由根 Grid 的渐变兜底。
-        SystemBackdrop = MicaController.IsSupported()
-            ? new MicaBackdrop()
-            : DesktopAcrylicController.IsSupported()
-                ? new DesktopAcrylicBackdrop()
-                : null;
+        // 背景层按系统能力挑：Windows 11 用 Mica；Windows 10 退到桌面亚克力。
+        SystemBackdrop = CreateDefaultSystemBackdrop();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         RootLayoutGrid.ActualThemeChanged += (_, _) => UpdateTitleBarButtonColors();
@@ -367,7 +363,7 @@ public sealed partial class MainWindow : Window
 
             try
             {
-                await dialog.ShowAsync();
+                await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
                 settings.HasShownInitialReleaseNotes = true;
                 AppState.SettingsService.Save(settings);
                 LocalReleaseNotesService.ClearPendingInstallNotice();
@@ -478,7 +474,7 @@ public sealed partial class MainWindow : Window
                 XamlRoot = RootLayoutGrid.XamlRoot
             };
 
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 ShowStatus(
                     Loc.T("LegacyMigration_Passphrase_Cancelled"),
@@ -834,6 +830,13 @@ public sealed partial class MainWindow : Window
         _statusDismissTimer.Stop();
         StatusInfoBar.IsOpen = false;
     }
+
+    private static SystemBackdrop? CreateDefaultSystemBackdrop() =>
+        MicaController.IsSupported()
+            ? new MicaBackdrop()
+            : DesktopAcrylicController.IsSupported()
+                ? new DesktopAcrylicBackdrop()
+                : null;
 
     /// <summary>
     /// 提示条底色：取对话框底色与当前 UI 主题色做不透明混合（不吃透背后的内容），
@@ -1768,7 +1771,7 @@ public sealed partial class MainWindow : Window
                 DefaultButton = ContentDialogButton.Primary
             };
 
-            var result = await dialog.ShowAsync();
+            var result = await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
             if (result is not (ContentDialogResult.Primary or ContentDialogResult.Secondary))
             {
                 return;

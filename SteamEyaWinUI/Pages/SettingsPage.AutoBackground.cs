@@ -278,7 +278,7 @@ public sealed partial class SettingsPage
             }
         }
 
-        var result = await dialog.ShowAsync();
+        var result = await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         if (result != ContentDialogResult.Primary)
         {
             return null;
@@ -378,7 +378,7 @@ public sealed partial class SettingsPage
             CloseButtonText = Loc.T("Common_Confirm"),
             DefaultButton = ContentDialogButton.Close
         };
-        await dialog.ShowAsync();
+        await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
 
         settings = AppState.SettingsService.Load();
         settings.AutoBackgroundNetworkNoticeShown = true;

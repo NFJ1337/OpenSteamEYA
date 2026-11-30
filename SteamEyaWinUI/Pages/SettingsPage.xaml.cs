@@ -31,7 +31,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
     private bool _languageMenuBuilt;
     private bool _updateProxyMenuBuilt;
     private string _selectedLanguageCode = "zh-Hans";
-    private string _selectedThemeCode = "FixedDark";
+    private string _selectedThemeCode = "Default";
     private string _selectedUpdateProxyCode = "direct";
     private bool _movingDataFolder;
     private bool _pickingBackground;
@@ -1810,7 +1810,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return null;
         }
@@ -1879,7 +1879,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -1995,7 +1995,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }

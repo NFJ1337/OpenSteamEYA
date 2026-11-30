@@ -248,7 +248,7 @@ public sealed partial class CachedAccountsPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return;
             }
@@ -399,7 +399,7 @@ public sealed partial class CachedAccountsPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return;
             }

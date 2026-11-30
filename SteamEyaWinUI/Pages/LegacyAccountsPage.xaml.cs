@@ -32,6 +32,8 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
     /// <summary>冷却到期轮询（30 秒一次）：只原地刷有冷却的行，不整表重建。</summary>
     private readonly DispatcherQueueTimer _cooldownTimer;
+    private TaskCompletionSource<bool>? _addAccountDialogCompletion;
+    private string _addAccountSelectedGroupId = string.Empty;
 
     /// <summary>上一轮是否还有活着的冷却，用于判断「刚刚全部到期」需要重建一次列表。</summary>
     private bool _lastTickHadLiveCooldown;
@@ -242,7 +244,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
         var fingerprint = ComputeWhiteAccountsFingerprint(
             "management",
             keyword,
-            _legacyGroupFilter,
+            _legacyManagementGroupFilter,
             availableOnly,
             remarkedOnly,
             revealHiddenContent);
@@ -264,7 +266,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
                 continue;
             }
 
-            if (!MatchesLegacyGroupFilter(account))
+            if (!MatchesLegacyManagementGroupFilter(account))
             {
                 continue;
             }
@@ -1271,37 +1273,14 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
     private async void LegacyAddButton_Click(object sender, RoutedEventArgs e)
     {
-        var xamlRoot = XamlRoot;
-        if (xamlRoot is null)
+        var text = await ShowAddAccountDialogAsync();
+        if (text is null)
         {
             return;
         }
 
-        var box = new TextBox
-        {
-            AcceptsReturn = true,
-            Height = 160,
-            TextWrapping = TextWrapping.Wrap,
-            IsSpellCheckEnabled = false,
-            PlaceholderText = Loc.T("Legacy_Dialog_Add_Placeholder")
-        };
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = xamlRoot,
-            Title = Loc.T("Legacy_Dialog_Add_Title"),
-            Content = box,
-            PrimaryButtonText = Loc.T("Common_Confirm"),
-            CloseButtonText = Loc.T("Common_Cancel"),
-            DefaultButton = ContentDialogButton.Primary
-        };
-
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
-        {
-            return;
-        }
-
-        var parsed = WhiteAccountLineParser.Parse(box.Text, allowMissingPassword: true);
+        var selectedGroupId = _addAccountSelectedGroupId;
+        var parsed = WhiteAccountLineParser.Parse(text, allowMissingPassword: true);
         var entries = parsed.Select(entry => new SteamAccountHistoryItem
         {
             AccountName = entry.AccountName,
@@ -1310,7 +1289,10 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             Email = entry.Email,
             EmailPassword = entry.EmailPassword,
             IsWhiteAccount = true,
-            LastLoginAt = DateTimeOffset.Now
+            LastLoginAt = DateTimeOffset.Now,
+            GroupIds = string.IsNullOrWhiteSpace(selectedGroupId)
+                ? []
+                : [selectedGroupId]
         }).ToList();
         if (entries.Count == 0)
         {
@@ -1321,6 +1303,100 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
         AppState.ReloadWhiteAccounts();
         RebuildRows();
         AppState.ShowStatus(Loc.Tf("Legacy_Status_Imported_Format", added), InfoBarSeverity.Success);
+    }
+
+    private async Task<string?> ShowAddAccountDialogAsync()
+    {
+        if (_addAccountDialogCompletion is not null)
+        {
+            return null;
+        }
+
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _addAccountDialogCompletion = completion;
+        PopulateAddAccountGroupOptions();
+        LegacyAddAccountTextBox.Text = string.Empty;
+        LegacyAddAccountDialogOverlay.Visibility = Visibility.Visible;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            LegacyAddAccountDialogOverlay.Focus(FocusState.Programmatic);
+            LegacyAddAccountTextBox.Focus(FocusState.Programmatic);
+        });
+
+        try
+        {
+            return await completion.Task ? LegacyAddAccountTextBox.Text : null;
+        }
+        finally
+        {
+            LegacyAddAccountDialogOverlay.Visibility = Visibility.Collapsed;
+            if (ReferenceEquals(_addAccountDialogCompletion, completion))
+            {
+                _addAccountDialogCompletion = null;
+            }
+        }
+    }
+
+    private void PopulateAddAccountGroupOptions(string? preferredGroupId = null)
+    {
+        LoadLegacyGroups();
+        LegacyAddAccountGroupFlyout.Items.Clear();
+        AddItem(Loc.T("History_Group_Filter_Ungrouped"), string.Empty);
+        foreach (var group in _legacyGroups)
+        {
+            AddItem(group.Name, group.Id);
+        }
+
+        var selectedGroup = _legacyGroups.FirstOrDefault(group =>
+            string.Equals(group.Id, preferredGroupId, StringComparison.Ordinal));
+        SetAddAccountGroupSelection(
+            selectedGroup?.Id ?? string.Empty,
+            selectedGroup?.Name ?? Loc.T("History_Group_Filter_Ungrouped"));
+        return;
+
+        void AddItem(string text, string groupId)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = text,
+                Tag = groupId
+            };
+            item.Click += (_, _) => SetAddAccountGroupSelection(groupId, text);
+            LegacyAddAccountGroupFlyout.Items.Add(item);
+        }
+    }
+
+    private void SetAddAccountGroupSelection(string groupId, string name)
+    {
+        _addAccountSelectedGroupId = groupId;
+        LegacyAddAccountGroupText.Text =
+            string.IsNullOrWhiteSpace(name)
+                ? Loc.T("History_Group_Filter_Ungrouped")
+                : name;
+    }
+
+    private async void LegacyAddAccountManageGroupsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedGroupId = _addAccountSelectedGroupId;
+        await ManageLegacyGroupsAsync();
+        PopulateAddAccountGroupOptions(selectedGroupId);
+    }
+
+    private void LegacyAddAccountDialogConfirm_Click(object sender, RoutedEventArgs e) =>
+        _addAccountDialogCompletion?.TrySetResult(true);
+
+    private void LegacyAddAccountDialogCancel_Click(object sender, RoutedEventArgs e) =>
+        _addAccountDialogCompletion?.TrySetResult(false);
+
+    private void LegacyAddAccountDialogOverlay_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Escape)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        _addAccountDialogCompletion?.TrySetResult(false);
     }
 
     /// <summary>
@@ -1465,7 +1541,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -1506,7 +1582,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Close
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -1716,7 +1792,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -1788,7 +1864,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -2212,7 +2288,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return null;
         }
@@ -2512,7 +2588,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             CloseButtonText = Loc.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close
         };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }

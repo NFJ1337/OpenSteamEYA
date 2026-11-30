@@ -15,7 +15,7 @@
         <Image
             x:Name="CustomBackgroundImage"
             Grid.RowSpan="2"
-            Stretch="UniformToFill"
+            Stretch="Fill"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             IsHitTestVisible="False"
@@ -234,6 +234,14 @@
                 </Grid>
             </Grid>
         </NavigationView>
+
+        <!-- 所有业务弹窗的透明宿主：主页面保持可见，弹窗外围不绘制任何遮罩。 -->
+        <Grid
+            x:Name="DialogHost"
+            Grid.RowSpan="2"
+            Background="Transparent"
+            Canvas.ZIndex="500"
+            Visibility="Collapsed" />
 
         <!-- 启动后在后台建立 CS2Tracker 的 WebView2/Cloudflare 会话；不显示、不接收输入。 -->
         <WebView2

@@ -294,6 +294,12 @@ internal static class FormatHelper
     /// </summary>
     public static Brush GetPrimaryTextBrush()
     {
+        if (Application.Current.Resources.TryGetValue("AuroraTextBodyBrush", out var appResource) &&
+            appResource is Brush appBrush)
+        {
+            return appBrush;
+        }
+
         if (TryFindThemeBrush("TextFillColorPrimaryBrush") is { } themedBrush)
         {
             return themedBrush;

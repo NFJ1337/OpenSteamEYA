@@ -188,7 +188,7 @@ public sealed partial class Cs2TrackerPage
             CloseButtonText = "关闭",
             DefaultButton = ContentDialogButton.Close
         };
-        await dialog.ShowAsync();
+        await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         if (selectedSteamId is { Length: 17 })
         {
             TrackerIdBox.Text = selectedSteamId;

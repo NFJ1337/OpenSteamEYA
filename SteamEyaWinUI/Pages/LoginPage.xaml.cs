@@ -487,7 +487,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			TextWrapping = TextWrapping.Wrap
 		});
 		stackPanel.Children.Add(codeBox);
-		return (await new ContentDialog
+		var dialog = new ContentDialog
 		{
 			Title = Loc.T(flag ? "Creds_Guard_MobileTitle" : "Creds_Guard_EmailTitle"),
 			Content = stackPanel,
@@ -495,7 +495,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			CloseButtonText = Loc.T("Common_Cancel"),
 			DefaultButton = ContentDialogButton.Primary,
 			XamlRoot = base.XamlRoot
-		}.ShowAsync() == ContentDialogResult.Primary) ? codeBox.Text.Trim() : null;
+		};
+		return (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) == ContentDialogResult.Primary)
+			? codeBox.Text.Trim()
+			: null;
 	}
 
 	private async void ClearWorkshopButton_Click(object sender, RoutedEventArgs e)
@@ -1763,7 +1766,7 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
 			DefaultButton = ContentDialogButton.Close
 		};
 
-		if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+		if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
 		{
 			return;
 		}

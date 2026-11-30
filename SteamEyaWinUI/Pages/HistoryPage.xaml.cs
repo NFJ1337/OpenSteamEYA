@@ -394,7 +394,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return;
             }
@@ -588,7 +588,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return;
             }
@@ -662,7 +662,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return;
             }
@@ -1205,7 +1205,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
             XamlRoot = XamlRoot
         };
 
-        var result = await dialog.ShowAsync();
+        var result = await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         return result == ContentDialogResult.Primary ? codeBox.Text.Trim() : null;
     }
 
@@ -1496,7 +1496,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            if (await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog) != ContentDialogResult.Primary)
             {
                 return null;
             }
@@ -1613,7 +1613,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         _isDialogFlowActive = true;
         try
         {
-            await dialog.ShowAsync();
+            await SteamEyaWinUI.Services.ThemedDialogService.ShowAsync(dialog);
         }
         finally
         {
