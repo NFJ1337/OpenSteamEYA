@@ -30,9 +30,13 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
     private bool _syncing;
     private bool _languageMenuBuilt;
     private bool _updateProxyMenuBuilt;
+    private bool _tableSortMenusBuilt;
     private string _selectedLanguageCode = "zh-Hans";
     private string _selectedThemeCode = "Default";
     private string _selectedUpdateProxyCode = "direct";
+    private string _selectedTableSortField = AccountTableSortFields.Default;
+    private string _selectedTableSortDirection = AccountTableSortDirections.Ascending;
+    private string _selectedTableSecondarySortField = AccountTableSecondarySortFields.Default;
     private bool _movingDataFolder;
     private bool _pickingBackground;
     private bool _pickingIntroVideo;
@@ -49,6 +53,26 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         (CloseButtonBehaviors.Exit, "Settings_CloseBehavior_Exit")
     ];
 
+    private static readonly (string Code, string TextKey)[] TableSortFieldItems =
+    [
+        (AccountTableSortFields.Default, "Settings_TableSort_Field_Default"),
+        (AccountTableSortFields.Account, "Settings_TableSort_Field_Account"),
+        (AccountTableSortFields.Name, "Settings_TableSort_Field_Name"),
+        (AccountTableSortFields.Status, "Settings_TableSort_Field_Status")
+    ];
+
+    private static readonly (string Code, string TextKey)[] TableSortDirectionItems =
+    [
+        (AccountTableSortDirections.Ascending, "Settings_TableSort_Direction_Ascending"),
+        (AccountTableSortDirections.Descending, "Settings_TableSort_Direction_Descending")
+    ];
+
+    private static readonly (string Code, string TextKey)[] TableSecondarySortItems =
+    [
+        (AccountTableSecondarySortFields.Default, "Settings_TableSort_Secondary_Default"),
+        (AccountTableSecondarySortFields.Playtime, "Settings_TableSort_Secondary_Playtime")
+    ];
+
     public SettingsPage()
     {
         // XAML 初始化 Slider/Toggle 时会触发事件；暂时屏蔽，避免首帧用默认值覆盖已保存设置。
@@ -59,6 +83,7 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         BuildThemeMenu();
         BuildUpdateProxyMenu();
         BuildCloseBehaviorMenu();
+        BuildTableSortMenus();
         // 语言切换后，让本页所有 {x:Bind Strings.Get(...), Mode=OneWay} 重新求值（主题项文本等）。
         Loc.LanguageChanged += OnLanguageChanged;
         _syncing = false;
@@ -88,6 +113,8 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             UpdateChoiceButtonTexts();
             UpdateCloseBehaviorMenuTexts();
             UpdateCloseBehaviorButtonText();
+            UpdateTableSortMenuTexts();
+            UpdateTableSortButtonTexts();
             UpdateCustomBackgroundControls();
             UpdateIntroVideoControls();
             UpdateClashProxyGroupButtonText();
@@ -178,6 +205,49 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         _closeBehaviorMenuBuilt = true;
     }
 
+    private void BuildTableSortMenus()
+    {
+        if (_tableSortMenusBuilt)
+        {
+            return;
+        }
+
+        foreach (var (code, textKey) in TableSortFieldItems)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.T(textKey),
+                Tag = code
+            };
+            item.Click += TableSortFieldMenuItem_Click;
+            TableSortFieldFlyout.Items.Add(item);
+        }
+
+        foreach (var (code, textKey) in TableSortDirectionItems)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.T(textKey),
+                Tag = code
+            };
+            item.Click += TableSortDirectionMenuItem_Click;
+            TableSortDirectionFlyout.Items.Add(item);
+        }
+
+        foreach (var (code, textKey) in TableSecondarySortItems)
+        {
+            var item = new MenuFlyoutItem
+            {
+                Text = Loc.T(textKey),
+                Tag = code
+            };
+            item.Click += TableSecondarySortMenuItem_Click;
+            TableSecondarySortFlyout.Items.Add(item);
+        }
+
+        _tableSortMenusBuilt = true;
+    }
+
     private void UpdateCloseBehaviorMenuTexts()
     {
         foreach (var item in CloseBehaviorFlyout.Items.OfType<MenuFlyoutItem>())
@@ -196,6 +266,33 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         }
     }
 
+    private void UpdateTableSortMenuTexts()
+    {
+        UpdateMenuTexts(TableSortFieldFlyout, TableSortFieldItems);
+        UpdateMenuTexts(TableSortDirectionFlyout, TableSortDirectionItems);
+        UpdateMenuTexts(TableSecondarySortFlyout, TableSecondarySortItems);
+
+        static void UpdateMenuTexts(
+            MenuFlyout flyout,
+            IReadOnlyList<(string Code, string TextKey)> entries)
+        {
+            foreach (var item in flyout.Items.OfType<MenuFlyoutItem>())
+            {
+                if (item.Tag is not string code)
+                {
+                    continue;
+                }
+
+                var match = entries.FirstOrDefault(entry =>
+                    string.Equals(entry.Code, code, StringComparison.Ordinal));
+                if (!string.IsNullOrWhiteSpace(match.TextKey))
+                {
+                    item.Text = Loc.T(match.TextKey);
+                }
+            }
+        }
+    }
+
     private void UpdateCloseBehaviorButtonText()
     {
         var match = CloseBehaviorItems.FirstOrDefault(entry =>
@@ -204,6 +301,26 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             string.IsNullOrEmpty(match.TextKey)
                 ? "Settings_CloseBehavior_Ask"
                 : match.TextKey);
+    }
+
+    private void UpdateTableSortButtonTexts()
+    {
+        TableSortFieldButtonText.Text = TableSortFieldDisplayName(_selectedTableSortField);
+        TableSecondarySortButtonText.Text =
+            TableSecondarySortDisplayName(_selectedTableSecondarySortField);
+        var usesDefaultOrder =
+            string.Equals(
+                AccountTableSortFields.Normalize(_selectedTableSortField),
+                AccountTableSortFields.Default,
+                StringComparison.Ordinal) &&
+            string.Equals(
+                AccountTableSecondarySortFields.Normalize(_selectedTableSecondarySortField),
+                AccountTableSecondarySortFields.Default,
+                StringComparison.Ordinal);
+        TableSortDirectionButton.IsEnabled = !usesDefaultOrder;
+        TableSortDirectionButtonText.Text = usesDefaultOrder
+            ? Loc.T("Settings_TableSort_Direction_Default")
+            : TableSortDirectionDisplayName(_selectedTableSortDirection);
     }
 
     internal void RefreshCloseBehaviorFromSettings()
@@ -225,6 +342,61 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         settings.CloseButtonBehavior = _selectedCloseBehavior;
         AppState.SettingsService.Save(settings);
         UpdateCloseBehaviorButtonText();
+    }
+
+    private void TableSortFieldMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { Tag: string field })
+        {
+            return;
+        }
+
+        _selectedTableSortField = AccountTableSortFields.Normalize(field);
+        var settings = AppState.SettingsService.Load();
+        settings.AccountTableSortField = _selectedTableSortField;
+        AppState.SettingsService.Save(settings);
+        UpdateTableSortButtonTexts();
+    }
+
+    private void TableSortDirectionMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { Tag: string direction })
+        {
+            return;
+        }
+
+        _selectedTableSortDirection = AccountTableSortDirections.Normalize(direction);
+        var settings = AppState.SettingsService.Load();
+        settings.AccountTableSortDirection = _selectedTableSortDirection;
+        AppState.SettingsService.Save(settings);
+        UpdateTableSortButtonTexts();
+    }
+
+    private void TableSecondarySortMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuFlyoutItem { Tag: string field })
+        {
+            return;
+        }
+
+        _selectedTableSecondarySortField = AccountTableSecondarySortFields.Normalize(field);
+        var settings = AppState.SettingsService.Load();
+        settings.AccountTableSecondarySortField = _selectedTableSecondarySortField;
+        AppState.SettingsService.Save(settings);
+        UpdateTableSortButtonTexts();
+    }
+
+    private void ResetTableSortButton_Click(object sender, RoutedEventArgs e)
+    {
+        _selectedTableSortField = AccountTableSortFields.Default;
+        _selectedTableSortDirection = AccountTableSortDirections.Ascending;
+        _selectedTableSecondarySortField = AccountTableSecondarySortFields.Default;
+        var settings = AppState.SettingsService.Load();
+        settings.AccountTableSortField = _selectedTableSortField;
+        settings.AccountTableSortDirection = _selectedTableSortDirection;
+        settings.AccountTableSecondarySortField = _selectedTableSecondarySortField;
+        AppState.SettingsService.Save(settings);
+        UpdateTableSortButtonTexts();
     }
 
     private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
@@ -703,6 +875,31 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         _ => Loc.T("Settings_UpdateProxy_Direct")
     };
 
+    private static string TableSortFieldDisplayName(string code) =>
+        AccountTableSortFields.Normalize(code) switch
+        {
+            AccountTableSortFields.Name => Loc.T("Settings_TableSort_Field_Name"),
+            AccountTableSortFields.Status => Loc.T("Settings_TableSort_Field_Status"),
+            AccountTableSortFields.Account => Loc.T("Settings_TableSort_Field_Account"),
+            _ => Loc.T("Settings_TableSort_Field_Default")
+        };
+
+    private static string TableSortDirectionDisplayName(string code) =>
+        string.Equals(
+            AccountTableSortDirections.Normalize(code),
+            AccountTableSortDirections.Descending,
+            StringComparison.Ordinal)
+            ? Loc.T("Settings_TableSort_Direction_Descending")
+            : Loc.T("Settings_TableSort_Direction_Ascending");
+
+    private static string TableSecondarySortDisplayName(string code) =>
+        string.Equals(
+            AccountTableSecondarySortFields.Normalize(code),
+            AccountTableSecondarySortFields.Playtime,
+            StringComparison.Ordinal)
+            ? Loc.T("Settings_TableSort_Secondary_Playtime")
+            : Loc.T("Settings_TableSort_Secondary_Default");
+
     private void ApplyThemeSettings(AppSettings settings)
     {
         var effectiveTheme = UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor);
@@ -840,6 +1037,12 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
             AppState.UpdateService.SetProxySite(_selectedUpdateProxyCode);
             UpdateChoiceButtonTexts();
             RefreshCloseBehaviorFromSettings();
+            _selectedTableSortField = AccountTableSortFields.Normalize(settings.AccountTableSortField);
+            _selectedTableSortDirection =
+                AccountTableSortDirections.Normalize(settings.AccountTableSortDirection);
+            _selectedTableSecondarySortField = AccountTableSecondarySortFields.Normalize(
+                settings.AccountTableSecondarySortField);
+            UpdateTableSortButtonTexts();
 
             WindowWidthBox.Text = Math.Clamp(settings.WindowWidth ?? MainWindow.DefaultWindowWidth, MainWindow.MinimumWindowWidth, MainWindow.MaximumWindowWidth).ToString(CultureInfo.InvariantCulture);
             WindowHeightBox.Text = Math.Clamp(settings.WindowHeight ?? MainWindow.DefaultWindowHeight, MainWindow.MinimumWindowHeight, MainWindow.MaximumWindowHeight).ToString(CultureInfo.InvariantCulture);

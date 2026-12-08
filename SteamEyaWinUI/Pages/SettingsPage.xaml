@@ -960,6 +960,93 @@
                 </StackPanel>
             </Border>
 
+            <!-- 表格排序：账号管理页与账号查询页共用同一套排序规则 -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_TableSort_Section'), Mode=OneWay}"
+                                Style="{StaticResource SectionTitleTextStyle}" />
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_TableSort_Desc'), Mode=OneWay}"
+                                Foreground="{ThemeResource AuroraTextMutedBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button
+                            x:Name="ResetTableSortButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Content="{x:Bind Strings.Get('Settings_TableSort_Reset'), Mode=OneWay}"
+                            Style="{StaticResource AuroraGlassButtonStyle}"
+                            Click="ResetTableSortButton_Click" />
+                    </Grid>
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        HorizontalAlignment="Left">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_TableSort_Field_Label'), Mode=OneWay}"
+                                Style="{StaticResource FieldLabelTextStyle}" />
+                            <DropDownButton
+                                x:Name="TableSortFieldButton"
+                                Width="180"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource UiTintDropDownButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE8CB;" FontSize="16" />
+                                    <TextBlock x:Name="TableSortFieldButtonText" />
+                                </StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="TableSortFieldFlyout" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_TableSort_Direction_Label'), Mode=OneWay}"
+                                Style="{StaticResource FieldLabelTextStyle}" />
+                            <DropDownButton
+                                x:Name="TableSortDirectionButton"
+                                Width="160"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource UiTintDropDownButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE74A;" FontSize="16" />
+                                    <TextBlock x:Name="TableSortDirectionButtonText" />
+                                </StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="TableSortDirectionFlyout" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_TableSort_Secondary_Label'), Mode=OneWay}"
+                                Style="{StaticResource FieldLabelTextStyle}" />
+                            <DropDownButton
+                                x:Name="TableSecondarySortButton"
+                                Width="180"
+                                HorizontalAlignment="Left"
+                                Style="{StaticResource UiTintDropDownButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE81C;" FontSize="16" />
+                                    <TextBlock x:Name="TableSecondarySortButtonText" />
+                                </StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="TableSecondarySortFlyout" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- 数据 -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <StackPanel Spacing="10">

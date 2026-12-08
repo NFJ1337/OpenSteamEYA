@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using SteamEyaWinUI.Localization;
@@ -321,7 +322,41 @@ internal sealed partial class SteamAccountQueryService
         Func<SteamGuardPrompt, CancellationToken, Task<string?>> guardCodeProvider,
         CancellationToken cancellationToken)
     {
-        using var proxyTransport = ManualQueryProxyService.CreateTransportForAccountQuery();
+        var proxyTransport = ManualQueryProxyService.CreateTransportForAccountQuery();
+        try
+        {
+            return await QueryCs2PlaytimeAndPersonaCoreAsync(
+                account,
+                guardCodeProvider,
+                proxyTransport,
+                cancellationToken);
+        }
+        catch (Exception ex) when (
+            proxyTransport.WebProxy is not null &&
+            IsProxyConnectionFailure(ex))
+        {
+            AppLog.Warn(
+                $"冷却刷新使用手动代理「{proxyTransport.DisplayName}」失败，自动回退系统代理重试：{ex.Message}");
+            using var systemProxyTransport =
+                ManualQueryProxyService.CreateSystemProxyTransportForRecovery();
+            return await QueryCs2PlaytimeAndPersonaCoreAsync(
+                account,
+                guardCodeProvider,
+                systemProxyTransport,
+                cancellationToken);
+        }
+        finally
+        {
+            proxyTransport.Dispose();
+        }
+    }
+
+    private async Task<SteamCs2PlaytimePersonaResult> QueryCs2PlaytimeAndPersonaCoreAsync(
+        SteamAccountHistoryItem account,
+        Func<SteamGuardPrompt, CancellationToken, Task<string?>> guardCodeProvider,
+        ManualQueryProxyTransport proxyTransport,
+        CancellationToken cancellationToken)
+    {
         if (TryGetUsableCachedToken(account.EyaToken, out var cachedToken, out var cachedSteamId))
         {
             try
@@ -358,6 +393,44 @@ internal sealed partial class SteamAccountQueryService
             auth.SteamId,
             proxyTransport,
             cancellationToken);
+    }
+
+    /// <summary>
+    /// 只把网络/代理连接类异常视为可回退；卡密、令牌或 Steam 业务错误仍按原逻辑处理。
+    /// </summary>
+    private static bool IsProxyConnectionFailure(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is OperationCanceledException or SteamCmException)
+            {
+                return false;
+            }
+
+            if (current is SocketException socketException &&
+                socketException.SocketErrorCode is
+                    SocketError.ConnectionRefused or
+                    SocketError.HostNotFound or
+                    SocketError.NetworkDown or
+                    SocketError.NetworkUnreachable or
+                    SocketError.TimedOut or
+                    SocketError.TryAgain)
+            {
+                return true;
+            }
+
+            var message = current.Message;
+            if (message.Contains("proxy", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("connection refused", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("积极拒绝", StringComparison.Ordinal) ||
+                message.Contains("无法连接", StringComparison.Ordinal) ||
+                message.Contains("Unable to connect", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

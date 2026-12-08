@@ -241,13 +241,21 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
         var availableOnly = LegacyShowAvailableCheck?.IsChecked == true;
         var remarkedOnly = LegacyShowRemarkedCheck?.IsChecked == true;
         var revealHiddenContent = RevealHiddenContent;
+        var settings = AppState.SettingsService.Load();
+        var sortField = AccountTableSortFields.Normalize(settings.AccountTableSortField);
+        var sortDirection = AccountTableSortDirections.Normalize(settings.AccountTableSortDirection);
+        var secondarySortField = AccountTableSecondarySortFields.Normalize(
+            settings.AccountTableSecondarySortField);
         var fingerprint = ComputeWhiteAccountsFingerprint(
             "management",
             keyword,
             _legacyManagementGroupFilter,
             availableOnly,
             remarkedOnly,
-            revealHiddenContent);
+            revealHiddenContent,
+            sortField,
+            sortDirection,
+            secondarySortField);
         if (_managementRowsFingerprint == fingerprint)
         {
             UpdateBatchButtonsState();
@@ -259,28 +267,17 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
         Rows.Clear();
         var index = 0;
-        foreach (var account in AppState.WhiteAccounts)
+        var accounts = AppState.WhiteAccounts.Where(account =>
+            (keyword.Length == 0 || Matches(account, keyword)) &&
+            MatchesLegacyManagementGroupFilter(account) &&
+            (!availableOnly || IsAvailable(account)) &&
+            (!remarkedOnly || !string.IsNullOrWhiteSpace(account.Note)));
+        foreach (var account in AccountTableSort.Apply(
+                     accounts,
+                     sortField,
+                     sortDirection,
+                     secondarySortField))
         {
-            if (keyword.Length > 0 && !Matches(account, keyword))
-            {
-                continue;
-            }
-
-            if (!MatchesLegacyManagementGroupFilter(account))
-            {
-                continue;
-            }
-
-            if (availableOnly && !IsAvailable(account))
-            {
-                continue;
-            }
-
-            if (remarkedOnly && string.IsNullOrWhiteSpace(account.Note))
-            {
-                continue;
-            }
-
             var row = new LegacyAccountRow(
                 account,
                 ++index,
@@ -1807,21 +1804,58 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             account.AccountName,
             account.SteamId,
             seconds) ?? DateTimeOffset.Now;
+        ApplyCooldownToAccount(account, seconds, updatedAt);
+
+        // 表格排序读取 AppState.WhiteAccounts，而不是重新读 JSON；这里同步后台内存对象，
+        // 保证不点刷新也能立即按新状态重排。
+        var stateItem = AppState.WhiteAccounts.FirstOrDefault(candidate =>
+            (!string.IsNullOrWhiteSpace(account.SteamId) &&
+             string.Equals(candidate.SteamId, account.SteamId, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrWhiteSpace(account.AccountName) &&
+             string.Equals(
+                 candidate.AccountName,
+                 account.AccountName,
+                 StringComparison.OrdinalIgnoreCase)));
+        if (stateItem is not null && !ReferenceEquals(stateItem, account))
+        {
+            ApplyCooldownToAccount(stateItem, seconds, updatedAt);
+        }
+
+        // 冷却会参与“状态”及二级游戏时间排序；只重建表格视图，不重新加载 JSON。
+        ReapplyCurrentTableSort(account);
+        QueueCs2PlaytimeQueryAfterCooldown(account);
+    }
+
+    private static void ApplyCooldownToAccount(
+        SteamAccountHistoryItem account,
+        uint seconds,
+        DateTimeOffset updatedAt)
+    {
         account.CooldownSeconds = seconds;
         account.CooldownReason = null;
         account.CsStatusUpdatedAt = updatedAt;
         account.BanExpiresAt = seconds == 0 ? null : updatedAt.AddSeconds(seconds);
         account.AccountQueryBanChecked = true;
+    }
 
-        // JSON 已在上方写入；只刷新当前管理行和对应查询行，不重建页面或滚动列表。
-        row.RefreshStateFromItem();
-        var queryRow = AccountQueryRows.FirstOrDefault(candidate =>
-            (!string.IsNullOrWhiteSpace(account.SteamId) &&
-             string.Equals(candidate.Item.SteamId, account.SteamId, StringComparison.Ordinal)) ||
-            string.Equals(candidate.Item.AccountName, account.AccountName, StringComparison.OrdinalIgnoreCase));
-        queryRow?.RefreshBanTimeFromItem();
+    /// <summary>数据变更后重新执行当前一级、二级排序，并把高亮恢复到同一账号。</summary>
+    private void ReapplyCurrentTableSort(SteamAccountHistoryItem account)
+    {
+        var checkedKeys = Rows
+            .Where(row => row.IsChecked)
+            .Select(row => AccountHistoryService.GetAccountKey(row.Item))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        RebuildRows(highlightFirst: false);
+        foreach (var row in Rows)
+        {
+            row.IsChecked = checkedKeys.Contains(AccountHistoryService.GetAccountKey(row.Item));
+        }
+
+        RefreshAccountQueryRows();
+        FocusRowForAccount(account);
+        UpdateBatchButtonsState();
         UpdateAccountManagementFooter();
-        QueueCs2PlaytimeQueryAfterCooldown(account);
     }
 
     private async Task PromptCustomCooldownAsync(LegacyAccountRow row)
@@ -2058,6 +2092,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
             var playtimeHours = hours.Value;
             ApplyCs2PlaytimeResult(account, playtimeHours, "VAC 设置后");
+            ReapplyCurrentTableSort(account);
         }
         catch (Exception ex)
         {
@@ -2126,6 +2161,8 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             {
                 AppLog.Warn($"冷却设置后未获取到 Steam 昵称：{account.AccountName}");
             }
+
+            ReapplyCurrentTableSort(account);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {

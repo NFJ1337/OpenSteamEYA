@@ -714,9 +714,6 @@ public sealed partial class MainWindow : Window
         _ = ObserveStartupTaskAsync(
             ShowInitialReleaseNotesIfNeededAsync(),
             "本地更新日志");
-        _ = ObserveStartupTaskAsync(
-            RunStartupClashCheckAsync(),
-            "Clash 静默检查");
     }
 
     private static async Task ObserveStartupTaskAsync(Task task, string operation)
@@ -740,43 +737,6 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             AppLog.Warn($"{operation}后台流程异常结束：{ex.GetBaseException().Message}");
-        }
-    }
-
-    /// <summary>
-    /// 启动后独立静默检查 Clash：连接 API、读取代理组、测试所选组全部节点延迟。
-    /// 成功和失败都不显示状态栏或弹窗，只在运行日志中留下诊断信息。
-    /// </summary>
-    private static async Task RunStartupClashCheckAsync()
-    {
-        var settings = AppState.SettingsService.Load();
-        if (string.IsNullOrWhiteSpace(settings.ClashApiUrl))
-        {
-            AppLog.Info("Clash 启动静默检查：尚未配置 API，跳过。");
-            return;
-        }
-
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
-        try
-        {
-            var result = await ClashProxyWorkflowService.ConnectAndTestAllAsync(
-                settings.ClashApiUrl,
-                settings.ClashApiSecret ?? string.Empty,
-                settings.ClashProxyGroup,
-                timeout.Token);
-            var succeeded = result.Delays.Count(item => item.Value.HasValue);
-            var failed = result.Delays.Count - succeeded;
-            AppLog.Info(
-                $"Clash 启动静默检查完成：代理组「{result.GroupName}」，" +
-                $"节点 {result.Delays.Count} 个，成功 {succeeded}，失败 {failed}。");
-        }
-        catch (OperationCanceledException)
-        {
-            AppLog.Warn("Clash 启动静默检查超时，本次不再重试。");
-        }
-        catch (Exception ex)
-        {
-            AppLog.Warn($"Clash 启动静默检查失败：{ex.Message}");
         }
     }
 

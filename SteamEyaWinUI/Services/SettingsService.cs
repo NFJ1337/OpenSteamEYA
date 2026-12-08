@@ -378,6 +378,16 @@ internal sealed class AppSettings
     /// <summary>是否显示账号表格的行分隔线。默认关闭。</summary>
     public bool ShowTableSeparators { get; set; }
 
+    /// <summary>账号管理页与账号查询页共用的表格排序字段：default / account / name / status。</summary>
+    public string AccountTableSortField { get; set; } = AccountTableSortFields.Default;
+
+    /// <summary>账号表格排序方向：ascending / descending。</summary>
+    public string AccountTableSortDirection { get; set; } = AccountTableSortDirections.Ascending;
+
+    /// <summary>账号表格二级排序字段：default（不启用）/ playtime（游戏时间）。</summary>
+    public string AccountTableSecondarySortField { get; set; } =
+        AccountTableSecondarySortFields.Default;
+
     /// <summary>自定义界面主题色，格式 #RRGGBB；null 表示跟随系统强调色。</summary>
     public string? UiColor { get; set; }
 

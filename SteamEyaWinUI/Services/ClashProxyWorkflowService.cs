@@ -3,8 +3,8 @@ using SteamEyaWinUI.Localization;
 namespace SteamEyaWinUI.Services;
 
 /// <summary>
-/// Clash「测试全部延迟」的唯一实现。启动静默检查和页面按钮都调用这里，
-/// 确保连接、代理组选择、并发测试与结果缓存完全一致。
+/// Clash「测试全部延迟」的唯一实现。仅由页面按钮主动调用，
+/// 确保连接、代理组选择、并发测试与结果缓存保持一致。
 /// </summary>
 internal static class ClashProxyWorkflowService
 {

@@ -63,10 +63,18 @@ public sealed partial class LegacyAccountsPage
         }
 
         var failedOnly = LegacyAccountQueryFailedOnlyCheck?.IsChecked == true;
+        var settings = AppState.SettingsService.Load();
+        var sortField = AccountTableSortFields.Normalize(settings.AccountTableSortField);
+        var sortDirection = AccountTableSortDirections.Normalize(settings.AccountTableSortDirection);
+        var secondarySortField = AccountTableSecondarySortFields.Normalize(
+            settings.AccountTableSecondarySortField);
         var fingerprint = ComputeWhiteAccountsFingerprint(
             "account-query",
             failedOnly,
-            _legacyGroupFilter);
+            _legacyGroupFilter,
+            sortField,
+            sortDirection,
+            secondarySortField);
         if (_accountQueryRowsFingerprint == fingerprint)
         {
             UpdateAccountQueryFooter();
@@ -94,7 +102,11 @@ public sealed partial class LegacyAccountsPage
 
         AccountQueryRows.Clear();
         var rowIndex = 0;
-        foreach (var account in accounts)
+        foreach (var account in AccountTableSort.Apply(
+                     accounts,
+                     sortField,
+                     sortDirection,
+                     secondarySortField))
         {
             var row = new LegacyAccountQueryRow(
                 account,

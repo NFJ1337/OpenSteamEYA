@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "2.1.2"
+  #define AppVersion "2.1.3"
 #endif
 
 #ifndef PublishDir
@@ -58,7 +58,9 @@ Name: "{autoprograms}\SteamEYANFJ"; Filename: "{app}\SteamEyaWinUI.exe"
 Name: "{autodesktop}\SteamEYANFJ"; Filename: "{app}\SteamEyaWinUI.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\SteamEyaWinUI.exe"; Description: "{cm:LaunchProgram,SteamEYANFJ}"; Flags: nowait postinstall skipifsilent
+; 动态机器码等外部工具可能给目标 EXE 附加“需要提升”的执行要求；CreateProcess
+; 遇到这种目标会报 740。交给 ShellExecuteEx 启动，需要时让 Windows 正常弹 UAC。
+Filename: "{app}\SteamEyaWinUI.exe"; Description: "{cm:LaunchProgram,SteamEYANFJ}"; Flags: shellexec nowait postinstall skipifsilent
 
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;

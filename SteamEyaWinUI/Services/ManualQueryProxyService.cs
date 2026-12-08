@@ -104,6 +104,10 @@ internal static partial class ManualQueryProxyService
             ownsHttpClient: proxy is not null);
     }
 
+    /// <summary>手动代理连接失败时用于重试的 Windows 系统代理上下文。</summary>
+    public static ManualQueryProxyTransport CreateSystemProxyTransportForRecovery() =>
+        new(SystemHttpClient, null, "系统代理", ownsHttpClient: false);
+
     /// <summary>
     /// 黑号登录的一次用户操作共用一个代理上下文；手动代理未启用或无效时沿用系统代理，
     /// 因此 Clash 已接管系统代理/TUN 时会自然走 Clash。并发/嵌套调用复用最外层选择。
