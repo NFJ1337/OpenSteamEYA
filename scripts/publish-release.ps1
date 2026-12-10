@@ -169,8 +169,17 @@ function Get-VersionedReleaseNoteFiles([string]$folder) {
 function Remove-ExcessReleaseNoteFiles(
     [string]$folder,
     [int]$keepCount,
+    [string]$ProtectVersion = '',
     [switch]$WhatIfOnly) {
     $files = @(Get-VersionedReleaseNoteFiles $folder)
+    if (-not [string]::IsNullOrWhiteSpace($ProtectVersion)) {
+        $protectedVersion = [version]$ProtectVersion.Trim().TrimStart('v', 'V')
+        $protected = @($files | Where-Object { $_.Version -eq $protectedVersion } | Select-Object -First 1)
+        if ($protected.Count -gt 0) {
+            $files = @($protected) + @($files | Where-Object { $_.Version -ne $protectedVersion })
+        }
+    }
+
     $excess = @($files | Select-Object -Skip $keepCount)
     foreach ($entry in $excess) {
         if ($WhatIfOnly) {
@@ -214,6 +223,7 @@ if ($DryRun) {
     $keepFiles = @(Remove-ExcessReleaseNoteFiles `
         -folder (Join-Path $ProjectRoot 'artifacts') `
         -keepCount $KeepReleaseNoteCount `
+        -ProtectVersion $Version `
         -WhatIfOnly)
     Write-Host "  - 发布后本地仅保留 $KeepReleaseNoteCount 个发布说明："
     $keepFiles | ForEach-Object { Write-Host "    - $(Split-Path -Leaf $_)" }
@@ -296,10 +306,12 @@ if ($LASTEXITCODE -ne 0) {
 
 [void](Remove-ExcessReleaseNoteFiles `
     -folder (Join-Path $ProjectRoot 'artifacts') `
-    -keepCount $KeepReleaseNoteCount)
+    -keepCount $KeepReleaseNoteCount `
+    -ProtectVersion $Version)
 & (Join-Path $PSScriptRoot 'prune-release-artifacts.ps1') `
     -ProjectRoot $ProjectRoot `
-    -Keep $KeepReleaseNoteCount
+    -Keep $KeepReleaseNoteCount `
+    -ProtectVersion $Version
 
 $releaseUrl = "https://github.com/$Repository/releases/tag/$([Uri]::EscapeDataString($Tag))"
 Write-Host "已创建新 Release：$releaseUrl"

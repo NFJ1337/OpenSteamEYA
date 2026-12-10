@@ -1,6 +1,7 @@
 param(
     [string]$ProjectRoot = '',
     [ValidateRange(1, 100)][int]$Keep = 3,
+    [string]$ProtectVersion = '',
     [switch]$DryRun
 )
 
@@ -13,6 +14,11 @@ if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
 $artifactRoot = [System.IO.Path]::GetFullPath((Join-Path $ProjectRoot 'artifacts'))
 if (-not (Test-Path -LiteralPath $artifactRoot)) {
     return
+}
+
+$protectedVersion = $null
+if (-not [string]::IsNullOrWhiteSpace($ProtectVersion)) {
+    $protectedVersion = [version]$ProtectVersion.Trim().TrimStart('v', 'V')
 }
 
 $categories = @(
@@ -41,6 +47,13 @@ foreach ($category in $categories) {
             } |
             Sort-Object Version -Descending
     )
+
+    if ($null -ne $protectedVersion) {
+        $protected = @($files | Where-Object { $_.Version -eq $protectedVersion } | Select-Object -First 1)
+        if ($protected.Count -gt 0) {
+            $files = @($protected) + @($files | Where-Object { $_.Version -ne $protectedVersion })
+        }
+    }
 
     foreach ($entry in ($files | Select-Object -Skip $Keep)) {
         $path = [System.IO.Path]::GetFullPath($entry.File.FullName)

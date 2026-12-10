@@ -1,5 +1,5 @@
 ﻿param(
-    [string]$Version = "2.1.4",
+    [string]$Version = "1.2.4",
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
     # 先按「末位 +1，满 10 进位」自增版本号（同步写回 csproj / 本脚本 / iss），再打包。
@@ -25,6 +25,28 @@ $projectPath = Join-Path $repoRoot "SteamEyaWinUI\SteamEyaWinUI.csproj"
 $publishDir = Join-Path $repoRoot "artifacts\build\$Runtime"
 $outputDir = Join-Path $repoRoot "artifacts"
 $issPath = Join-Path $repoRoot "build\installer\SteamEYA.iss"
+$releaseNotesSource = Join-Path $repoRoot "artifacts\release-notes-$Version.txt"
+$bundledReleaseNotesPath = Join-Path $repoRoot "SteamEyaWinUI\Assets\ReleaseNotes.txt"
+
+if (-not (Test-Path -LiteralPath $releaseNotesSource)) {
+    throw "缺少当前版本发布说明：$releaseNotesSource。请先创建发布说明，再打包。"
+}
+
+function Get-ReleaseNotesTitle([string]$path) {
+    return @(Get-Content -LiteralPath $path | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)[0]
+}
+
+$sourceTitle = Get-ReleaseNotesTitle $releaseNotesSource
+if ($sourceTitle -match '^SteamEYA\s+v(?<version>\d+(?:\.\d+){1,3})$' -and
+    $Matches.version -ne $Version) {
+    throw "发布说明版本不一致：文件为 $($Matches.version)，本次打包为 $Version。"
+}
+
+$bundledTitle = Get-ReleaseNotesTitle $bundledReleaseNotesPath
+if ($bundledTitle -match '^SteamEYA\s+v(?<version>\d+(?:\.\d+){1,3})$' -and
+    $Matches.version -ne $Version) {
+    throw "内置更新日志版本不一致：$bundledReleaseNotesPath 为 $($Matches.version)，本次打包为 $Version。"
+}
 
 function Ensure-Success {
     param([string]$Step)
@@ -72,12 +94,9 @@ if ($LASTEXITCODE -ne 0) {
 Get-ChildItem -LiteralPath $publishDir -Filter "*.pdb" -File | Remove-Item -Force
 
 # 当前版本的发布说明随安装包分发。源码资产是跨版本兜底，这里优先用本次构建的版本说明覆盖。
-$releaseNotesSource = Join-Path $repoRoot "artifacts\release-notes-$Version.txt"
-if (Test-Path -LiteralPath $releaseNotesSource) {
-    $assetDir = Join-Path $publishDir "Assets"
-    New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
-    Copy-Item -LiteralPath $releaseNotesSource -Destination (Join-Path $assetDir "ReleaseNotes.txt") -Force
-}
+$assetDir = Join-Path $publishDir "Assets"
+New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
+Copy-Item -LiteralPath $releaseNotesSource -Destination (Join-Path $assetDir "ReleaseNotes.txt") -Force
 
 # 注意：WebView2 的两个 DLL（Microsoft.Web.WebView2.Core.dll / WebView2Loader.dll）必须留在产物里 ——
 # 「轻松音乐」标签用 WebView2 内嵌平台网页，缺了它们运行时会初始化失败。
@@ -119,6 +138,6 @@ Write-Host "[3/3] Building installer..."
 Ensure-Success "ISCC"
 
 # 发布说明 TXT/MD、源码包、安装包都只保留最近 3 个版本。
-& (Join-Path $PSScriptRoot 'prune-release-artifacts.ps1') -ProjectRoot $repoRoot -Keep 3
+& (Join-Path $PSScriptRoot 'prune-release-artifacts.ps1') -ProjectRoot $repoRoot -Keep 3 -ProtectVersion $Version
 
 Write-Host "Done. Output: $outputDir"
