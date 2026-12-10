@@ -169,7 +169,7 @@ finally {
 }
 
 # 只向当前版本自己的 Release 上传源码包，不改旧 Release。
-gh release upload $Tag $zipPath --repo $Repository
+gh release upload $Tag $zipPath --repo $Repository --clobber
 if ($LASTEXITCODE -ne 0) {
     throw "上传源码包失败（退出码 $LASTEXITCODE）。"
 }
