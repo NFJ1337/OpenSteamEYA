@@ -119,6 +119,11 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 
     private static void ShowStatus(string message, InfoBarSeverity severity)
     {
+        if (severity is InfoBarSeverity.Warning or InfoBarSeverity.Error)
+        {
+            message = UserFacingErrorLocalizer.Localize(message);
+        }
+
         AppState.ShowStatus(message, severity);
     }
 

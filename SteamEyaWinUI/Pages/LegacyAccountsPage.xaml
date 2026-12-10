@@ -124,13 +124,13 @@
                                     <VisualState x:Name="UncheckedPointerOver">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="UncheckedPressed">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="UncheckedDisabled">
@@ -141,21 +141,21 @@
                                     <VisualState x:Name="CheckedNormal">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                             <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="CheckedPointerOver">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                             <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="CheckedPressed">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                             <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                         </VisualState.Setters>
                                     </VisualState>
@@ -163,26 +163,26 @@
                                         <VisualState.Setters>
                                             <Setter Target="Root.Opacity" Value="0.4" />
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBorderBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                             <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="IndeterminateNormal">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="IndeterminatePointerOver">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="IndeterminatePressed">
                                         <VisualState.Setters>
                                             <Setter Target="CheckCircle.Fill" Value="{StaticResource LegacyCheckBoxFillBrush}" />
-                                            <Setter Target="CheckCircle.Stroke" Value="{StaticResource CustomUiBrush}" />
+                                            <Setter Target="CheckCircle.Stroke" Value="{ThemeResource CheckMarkForegroundBrush}" />
                                         </VisualState.Setters>
                                     </VisualState>
                                     <VisualState x:Name="IndeterminateDisabled">
@@ -198,7 +198,7 @@
                                         <Ellipse
                                             x:Name="CheckCircle"
                                             Fill="{ThemeResource LegacyCheckBoxFillBrush}"
-                                            Stroke="{ThemeResource CustomUiBorderBrush}"
+                                            Stroke="{ThemeResource CheckMarkForegroundBrush}"
                                             StrokeThickness="1" />
                                         <Path
                                             x:Name="CheckGlyph"

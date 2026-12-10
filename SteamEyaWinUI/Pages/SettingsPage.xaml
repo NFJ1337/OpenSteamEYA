@@ -677,18 +677,21 @@
                         <CheckBox
                             x:Name="Cs2ClearWorkshopOnLoginCheck"
                             Grid.Column="0"
+                            Style="{StaticResource Cs2ActionCheckBoxStyle}"
                             Content="{x:Bind Strings.Get('Settings_Cs2Sync_ClearWorkshop'), Mode=OneWay}"
                             Checked="Cs2LoginActionCheck_Changed"
                             Unchecked="Cs2LoginActionCheck_Changed" />
                         <CheckBox
                             x:Name="Cs2ApplyLoadoutOnLoginCheck"
                             Grid.Column="1"
+                            Style="{StaticResource Cs2ActionCheckBoxStyle}"
                             Content="{x:Bind Strings.Get('Settings_Cs2Sync_ApplyLoadout'), Mode=OneWay}"
                             Checked="Cs2LoginActionCheck_Changed"
                             Unchecked="Cs2LoginActionCheck_Changed" />
                         <CheckBox
                             x:Name="Cs2PersonalizeOnLoginCheck"
                             Grid.Column="2"
+                            Style="{StaticResource Cs2ActionCheckBoxStyle}"
                             Content="{x:Bind Strings.Get('Settings_Cs2Sync_Personalize'), Mode=OneWay}"
                             Checked="Cs2LoginActionCheck_Changed"
                             Unchecked="Cs2LoginActionCheck_Changed" />

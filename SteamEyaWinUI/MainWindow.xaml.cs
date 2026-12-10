@@ -4,7 +4,9 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -35,6 +37,18 @@ public sealed partial class MainWindow : Window
     private const uint WmGetMinMaxInfo = 0x0024;
     private const uint WmSize = 0x0005;
     private const int SizeMinimized = 1;
+    private const int VkLeftButton = 0x01;
+    private const int SwMaximize = 3;
+    private const int SwMinimize = 6;
+    private const int SwRestore = 9;
+    private const int GwlStyle = -16;
+    private const long WsCaption = 0x00C00000L;
+    private const long WsThickFrame = 0x00040000L;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoActivate = 0x0010;
+    private const uint SwpFrameChanged = 0x0020;
     private const nuint WindowSubclassId = 1;
     private const double IntroVideoVolume = 0.1;
 
@@ -49,6 +63,7 @@ public sealed partial class MainWindow : Window
     private bool _statusPanelBrushAttached;
     private readonly DispatcherQueueTimer _statusDismissTimer;
     private readonly DispatcherQueueTimer _windowRestoreCoverTimer;
+    private readonly DispatcherQueueTimer _windowResizeTimer;
     private MediaPlayer? _introMediaPlayer;
     private bool _introVideoActive;
     private bool _startupInitializationStarted;
@@ -64,6 +79,14 @@ public sealed partial class MainWindow : Window
     private string? _currentAutomaticBackgroundFile;
     private int _backgroundImageLoadGeneration;
     private bool _initialReleaseNotesDialogShown;
+    private bool _windowDragActive;
+    private PointInt32 _windowDragStartCursor;
+    private PointInt32 _windowDragStartWindow;
+    private uint _windowDragPointerId;
+    private bool _windowResizeActive;
+    private string? _windowResizeDirection;
+    private PointInt32 _windowResizeStartCursor;
+    private RectInt32 _windowResizeStartRect;
 
     public static MainWindow? Instance { get; private set; }
 
@@ -129,9 +152,6 @@ public sealed partial class MainWindow : Window
 
         // 背景层按系统能力挑：Windows 11 用 Mica；Windows 10 退到桌面亚克力。
         SystemBackdrop = CreateDefaultSystemBackdrop();
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(AppTitleBar);
-        RootLayoutGrid.ActualThemeChanged += (_, _) => UpdateTitleBarButtonColors();
         SetWindowIcon();
         TitleVersionText.Text = $"v{GitHubUpdateService.CurrentVersion}";
 
@@ -156,6 +176,11 @@ public sealed partial class MainWindow : Window
                 WindowActivationCover.Visibility = Visibility.Collapsed;
             }
         };
+
+        _windowResizeTimer = DispatcherQueue.CreateTimer();
+        _windowResizeTimer.Interval = TimeSpan.FromMilliseconds(16);
+        _windowResizeTimer.IsRepeating = true;
+        _windowResizeTimer.Tick += (_, _) => ContinueWindowResize();
 
         AppState.StatusReporter = ShowStatus;
         AppState.BusyChanged += OnBusyChanged;
@@ -379,6 +404,7 @@ public sealed partial class MainWindow : Window
     private async void OnRootLayoutGridLoaded(object sender, RoutedEventArgs e)
     {
         RootLayoutGrid.Loaded -= OnRootLayoutGridLoaded;
+        ApplyCustomWindowChrome();
         StartCs2TrackerWarmup();
         if (LegacyCredentialMigration.HasPassphraseProtectedAccountFiles())
         {
@@ -831,9 +857,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        AboutNavItem.InfoBadge = AppState.LatestUpdate?.IsUpdateAvailable == true
+        UpdatesNavItem.InfoBadge = AppState.LatestUpdate?.IsUpdateAvailable == true
             ? new InfoBadge()
             : null;
+        AboutNavItem.InfoBadge = null;
     }
 
     /// <summary>历史页“载入到登录页”：切到登录页并在导航完成后填充账号。</summary>
@@ -894,6 +921,7 @@ public sealed partial class MainWindow : Window
             "clash" => typeof(ClashPage),
             "treasureBox" => typeof(TreasureBoxPage),
             "settings" => typeof(SettingsPage),
+            "updates" => typeof(AboutPage),
             "about" => typeof(AboutPage),
             _ => typeof(LoginPage)
         };
@@ -903,6 +931,7 @@ public sealed partial class MainWindow : Window
         {
             "login" => loginAccount,
             "legacyAccountQuery" => "accountQuery",
+            "updates" => "updates",
             _ => null
         };
         var isSamePage =
@@ -945,40 +974,6 @@ public sealed partial class MainWindow : Window
         {
             root.RequestedTheme = theme;
         }
-
-        UpdateTitleBarButtonColors();
-    }
-
-    /// <summary>系统标题栏按钮不随内容根主题自动换色，这里按实际明暗主题同步三枚按钮的前景色。</summary>
-    private void UpdateTitleBarButtonColors()
-    {
-        if (_shutdownConfirmed || RootLayoutGrid is null)
-        {
-            return;
-        }
-
-        var root = RootLayoutGrid;
-        var titleBar = AppWindow?.TitleBar;
-        if (titleBar is null)
-        {
-            return;
-        }
-
-        var foreground = root.ActualTheme == ElementTheme.Dark
-            ? Microsoft.UI.Colors.White
-            : Microsoft.UI.Colors.Black;
-        titleBar.ButtonForegroundColor = foreground;
-        titleBar.ButtonHoverForegroundColor = foreground;
-        titleBar.ButtonPressedForegroundColor = foreground;
-        titleBar.ButtonInactiveForegroundColor = foreground;
-        titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
-        titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
-        titleBar.ButtonHoverBackgroundColor = root.ActualTheme == ElementTheme.Dark
-            ? Windows.UI.Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF)
-            : Windows.UI.Color.FromArgb(0x14, 0x00, 0x00, 0x00);
-        titleBar.ButtonPressedBackgroundColor = root.ActualTheme == ElementTheme.Dark
-            ? Windows.UI.Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)
-            : Windows.UI.Color.FromArgb(0x24, 0x00, 0x00, 0x00);
     }
 
     /// <summary>让背景图的布局尺寸始终跟随窗口客户区，GIF 和大图也能实时缩放。</summary>
@@ -1459,11 +1454,13 @@ public sealed partial class MainWindow : Window
         ClashNavItem.Content = Loc.T("Nav_Clash");
         TreasureBoxNavItem.Content = Loc.T("Nav_TreasureBox");
         SettingsNavItem.Content = Loc.T("Nav_Settings");
+        UpdatesNavItem.Content = Loc.T("Nav_Updates");
         AboutNavItem.Content = Loc.T("Nav_About");
         RefreshBackgroundButton.Content = Loc.T("MainWindow_RefreshBackground");
         ToolTipService.SetToolTip(
             RefreshBackgroundButton,
             Loc.T("MainWindow_RefreshBackground"));
+        RefreshWindowControlChrome();
     }
 
     private void SetWindowIcon()
@@ -1478,6 +1475,14 @@ public sealed partial class MainWindow : Window
     private unsafe void ConfigureWindowSize()
     {
         s_hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            // 完全移除系统边框、标题栏和原生窗口按钮。
+            presenter.SetBorderAndTitleBar(hasBorder: false, hasTitleBar: false);
+        }
+        ApplyCustomWindowChrome();
+
+        AppWindow.Changed += OnAppWindowChanged;
         var settings = AppState.SettingsService.Load();
 
         ApplyWindowSizeCore(
@@ -1506,6 +1511,283 @@ public sealed partial class MainWindow : Window
 
         AppWindow.Closing += OnAppWindowClosing;
         Closed += OnClosed;
+    }
+
+    /// <summary>
+    /// WinUI 有时会在窗口激活后重新补回原生标题栏；这里同时清掉 WS_CAPTION，
+    /// 只保留可调整大小的边框和自绘标题栏。
+    /// </summary>
+    private void ApplyCustomWindowChrome()
+    {
+        if (s_hwnd == 0)
+        {
+            return;
+        }
+
+        var style = GetWindowLongPtr(s_hwnd, GwlStyle);
+        var customStyle = style & ~(nint)(WsCaption | WsThickFrame);
+        if (customStyle != style)
+        {
+            SetWindowLongPtr(s_hwnd, GwlStyle, customStyle);
+        }
+
+        SetWindowPos(
+            s_hwnd,
+            0,
+            0,
+            0,
+            0,
+            0,
+            SwpNoSize | SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpFrameChanged);
+
+    }
+
+    private void OnAppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args) =>
+        DispatcherQueue.TryEnqueue(RefreshWindowControlChrome);
+
+    private void RefreshWindowControlChrome()
+    {
+        if (MinimizeWindowButton is null ||
+            MaximizeWindowButton is null ||
+            CloseWindowButton is null)
+        {
+            return;
+        }
+
+        var minimizeText = Loc.T("Window_Minimize");
+        var maximizeText = AppWindow.Presenter is OverlappedPresenter
+            {
+                State: OverlappedPresenterState.Maximized
+            }
+            ? Loc.T("Window_Restore")
+            : Loc.T("Window_Maximize");
+        var closeText = Loc.T("Window_Close");
+
+        ToolTipService.SetToolTip(MinimizeWindowButton, minimizeText);
+        ToolTipService.SetToolTip(MaximizeWindowButton, maximizeText);
+        ToolTipService.SetToolTip(CloseWindowButton, closeText);
+        AutomationProperties.SetName(MinimizeWindowButton, minimizeText);
+        AutomationProperties.SetName(MaximizeWindowButton, maximizeText);
+        AutomationProperties.SetName(CloseWindowButton, closeText);
+    }
+
+    private void TitleBarDragRegion_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var pointerPoint = e.GetCurrentPoint(TitleBarDragRegion);
+        if (!pointerPoint.Properties.IsLeftButtonPressed ||
+            HasButtonAncestor(e.OriginalSource as DependencyObject) ||
+            !GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
+        if (AppWindow.Presenter is OverlappedPresenter
+            {
+                State: OverlappedPresenterState.Maximized
+            } presenter)
+        {
+            presenter.Restore();
+        }
+
+        _windowDragStartCursor = new PointInt32(cursor.X, cursor.Y);
+        _windowDragStartWindow = AppWindow.Position;
+        _windowDragPointerId = e.Pointer.PointerId;
+        _windowDragActive = true;
+        TitleBarDragRegion.CapturePointer(e.Pointer);
+        e.Handled = true;
+    }
+
+    private void TitleBarDragRegion_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_windowDragActive || e.Pointer.PointerId != _windowDragPointerId)
+        {
+            return;
+        }
+
+        if ((GetAsyncKeyState(VkLeftButton) & 0x8000) == 0)
+        {
+            EndTitleBarDrag();
+            return;
+        }
+
+        if (!GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
+        var x = _windowDragStartWindow.X + cursor.X - _windowDragStartCursor.X;
+        var y = _windowDragStartWindow.Y + cursor.Y - _windowDragStartCursor.Y;
+        SetWindowPos(
+            s_hwnd,
+            0,
+            x,
+            y,
+            0,
+            0,
+            SwpNoSize | SwpNoZOrder | SwpNoActivate);
+        e.Handled = true;
+    }
+
+    private void TitleBarDragRegion_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerId == _windowDragPointerId)
+        {
+            EndTitleBarDrag();
+            e.Handled = true;
+        }
+    }
+
+    private void TitleBarDragRegion_PointerCanceled(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerId == _windowDragPointerId)
+        {
+            EndTitleBarDrag();
+            e.Handled = true;
+        }
+    }
+
+    private void TitleBarDragRegion_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Pointer.PointerId == _windowDragPointerId)
+        {
+            EndTitleBarDrag();
+        }
+    }
+
+    private void EndTitleBarDrag()
+    {
+        if (!_windowDragActive)
+        {
+            return;
+        }
+
+        _windowDragActive = false;
+        _windowDragPointerId = 0;
+        TitleBarDragRegion.ReleasePointerCaptures();
+    }
+
+    private void WindowResizeBorder_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string direction } ||
+            !e.GetCurrentPoint(RootLayoutGrid).Properties.IsLeftButtonPressed ||
+            !GetCursorPos(out var cursor))
+        {
+            return;
+        }
+
+        if (AppWindow.Presenter is OverlappedPresenter
+            {
+                State: OverlappedPresenterState.Maximized
+            } presenter)
+        {
+            presenter.Restore();
+        }
+
+        _windowResizeDirection = direction;
+        _windowResizeStartCursor = new PointInt32(cursor.X, cursor.Y);
+        _windowResizeStartRect = new RectInt32(
+            AppWindow.Position.X,
+            AppWindow.Position.Y,
+            AppWindow.Size.Width,
+            AppWindow.Size.Height);
+        _windowResizeActive = true;
+        _windowResizeTimer.Start();
+        e.Handled = true;
+    }
+
+    private void ContinueWindowResize()
+    {
+        if (!_windowResizeActive)
+        {
+            _windowResizeTimer.Stop();
+            return;
+        }
+
+        if ((GetAsyncKeyState(VkLeftButton) & 0x8000) == 0 || !GetCursorPos(out var cursor))
+        {
+            _windowResizeActive = false;
+            _windowResizeTimer.Stop();
+            return;
+        }
+
+        var deltaX = cursor.X - _windowResizeStartCursor.X;
+        var deltaY = cursor.Y - _windowResizeStartCursor.Y;
+        var x = _windowResizeStartRect.X;
+        var y = _windowResizeStartRect.Y;
+        var width = _windowResizeStartRect.Width;
+        var height = _windowResizeStartRect.Height;
+
+        var scale = GetDpiForWindow(s_hwnd) / 96.0;
+        var minWidth = (int)Math.Ceiling(MinimumWindowWidth * scale);
+        var minHeight = (int)Math.Ceiling(MinimumWindowHeight * scale);
+        var direction = _windowResizeDirection ?? string.Empty;
+
+        if (direction.Contains("left", StringComparison.Ordinal))
+        {
+            var right = _windowResizeStartRect.X + _windowResizeStartRect.Width;
+            x = Math.Min(_windowResizeStartRect.X + deltaX, right - minWidth);
+            width = right - x;
+        }
+        else if (direction.Contains("right", StringComparison.Ordinal))
+        {
+            width = Math.Max(minWidth, _windowResizeStartRect.Width + deltaX);
+        }
+
+        if (direction.Contains("top", StringComparison.Ordinal))
+        {
+            var bottom = _windowResizeStartRect.Y + _windowResizeStartRect.Height;
+            y = Math.Min(_windowResizeStartRect.Y + deltaY, bottom - minHeight);
+            height = bottom - y;
+        }
+        else if (direction.Contains("bottom", StringComparison.Ordinal))
+        {
+            height = Math.Max(minHeight, _windowResizeStartRect.Height + deltaY);
+        }
+
+        AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+    }
+
+    private void TitleBarDragRegion_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (HasButtonAncestor(e.OriginalSource as DependencyObject))
+        {
+            return;
+        }
+
+        ToggleWindowMaximize();
+        e.Handled = true;
+    }
+
+    private void MinimizeWindowButton_Click(object sender, RoutedEventArgs e)
+    {
+        ShowWindow(s_hwnd, SwMinimize);
+    }
+
+    private void MaximizeWindowButton_Click(object sender, RoutedEventArgs e) =>
+        ToggleWindowMaximize();
+
+    private void CloseWindowButton_Click(object sender, RoutedEventArgs e) =>
+        HandleCloseRequest();
+
+    private void ToggleWindowMaximize()
+    {
+        ShowWindow(s_hwnd, IsZoomed(s_hwnd) ? SwRestore : SwMaximize);
+        DispatcherQueue.TryEnqueue(RefreshWindowControlChrome);
+    }
+
+    private static bool HasButtonAncestor(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is ButtonBase)
+            {
+                return true;
+            }
+
+            source = VisualTreeHelper.GetParent(source);
+        }
+
+        return false;
     }
 
     /// <summary>按逻辑像素（DIP）应用主窗口宽高，并限制在当前显示器可用区域内。</summary>
@@ -1675,16 +1957,25 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        args.Cancel = true;
+        HandleCloseRequest();
+    }
+
+    private void HandleCloseRequest()
+    {
+        if (_shutdownConfirmed)
+        {
+            return;
+        }
+
         var behavior = CloseButtonBehaviors.Normalize(
             AppState.SettingsService.Load().CloseButtonBehavior);
         if (string.Equals(behavior, CloseButtonBehaviors.Exit, StringComparison.Ordinal))
         {
-            args.Cancel = true;
             DispatcherQueue.TryEnqueue(RequestApplicationExit);
             return;
         }
 
-        args.Cancel = true;
         if (string.Equals(behavior, CloseButtonBehaviors.HideToTray, StringComparison.Ordinal))
         {
             HideMainWindowToTray();
@@ -1812,7 +2103,6 @@ public sealed partial class MainWindow : Window
 
         Activate();
         ScheduleWindowActivationCoverDismiss();
-        UpdateTitleBarButtonColors();
         if (ContentFrame.Content is SettingsPage settingsPage)
         {
             settingsPage.RefreshCloseBehaviorFromSettings();
@@ -1910,6 +2200,10 @@ public sealed partial class MainWindow : Window
 
     private unsafe void OnClosed(object sender, WindowEventArgs args)
     {
+        _windowDragActive = false;
+        _windowResizeActive = false;
+        _windowResizeTimer.Stop();
+        AppWindow.Changed -= OnAppWindowChanged;
         _trayIconService?.Dispose();
         _trayIconService = null;
         SaveWindowPositionBeforeExit();
@@ -1976,6 +2270,38 @@ public sealed partial class MainWindow : Window
     [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint hwnd);
 
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetCursorPos(out NativePoint point);
+
+    [LibraryImport("user32.dll")]
+    private static partial short GetAsyncKeyState(int virtualKey);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint hwnd, int command);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsZoomed(nint hwnd);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
+    private static partial nint GetWindowLongPtr(nint hwnd, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
+    private static partial nint SetWindowLongPtr(nint hwnd, int index, nint newValue);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetWindowPos(
+        nint hwnd,
+        nint insertAfter,
+        int x,
+        int y,
+        int width,
+        int height,
+        uint flags);
+
     [LibraryImport("comctl32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static unsafe partial bool SetWindowSubclass(
@@ -1996,6 +2322,13 @@ public sealed partial class MainWindow : Window
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
     {
         public int X;
         public int Y;

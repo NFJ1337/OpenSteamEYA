@@ -9,6 +9,10 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="CheckMarkFillBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="CheckMarkForegroundBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FF0078D4" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="#FF0078D4" />
                     <SolidColorBrush x:Key="ContentDialogLightDismissOverlayBackground" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="Transparent" />
@@ -23,6 +27,10 @@
                     <StaticResource x:Key="TextControlHeaderForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="CheckMarkFillBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="CheckMarkForegroundBrush" Color="#FF111111" />
+                    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FF0078D4" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="#FF0078D4" />
                     <SolidColorBrush x:Key="ContentDialogLightDismissOverlayBackground" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="Transparent" />
@@ -37,6 +45,10 @@
                     <StaticResource x:Key="TextControlHeaderForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="CheckMarkFillBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="CheckMarkForegroundBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FF0078D4" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="#FF0078D4" />
                     <SolidColorBrush x:Key="ContentDialogLightDismissOverlayBackground" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="Transparent" />
@@ -51,6 +63,10 @@
                     <StaticResource x:Key="TextControlHeaderForegroundDisabled" ResourceKey="AuroraTextMutedBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="CheckMarkFillBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="CheckMarkForegroundBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="TextSelectionHighlightColorThemeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
                     <SolidColorBrush x:Key="ContentDialogLightDismissOverlayBackground" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="Transparent" />
                     <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="Transparent" />
@@ -300,6 +316,8 @@
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
+                <Setter Property="SelectionHighlightColor" Value="{ThemeResource TextControlSelectionHighlightColor}" />
+                <Setter Property="SelectionHighlightColorWhenNotFocused" Value="{ThemeResource TextControlSelectionHighlightColor}" />
             </Style>
             <Style x:Key="UiTintDropDownButtonStyle" TargetType="DropDownButton">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
@@ -419,7 +437,7 @@
                                     Height="18"
                                     VerticalAlignment="Center"
                                     Background="Transparent"
-                                    BorderBrush="{ThemeResource AuroraTextBodyBrush}"
+                                    BorderBrush="{ThemeResource CheckMarkForegroundBrush}"
                                     BorderThickness="1.5"
                                     CornerRadius="4">
                                     <FontIcon
@@ -450,6 +468,87 @@
                                                     <DiscreteObjectKeyFrame KeyTime="0" Value="Visible" />
                                                 </ObjectAnimationUsingKeyFrames>
                                             </Storyboard>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="Cs2ActionCheckBoxStyle" TargetType="CheckBox">
+                <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="CheckBox">
+                            <Grid Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    x:Name="CheckCircle"
+                                    Width="18"
+                                    Height="18"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    BorderBrush="{ThemeResource AuroraTextBodyBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="9">
+                                    <FontIcon
+                                        x:Name="CheckGlyph"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="10"
+                                        Foreground="{ThemeResource CheckMarkForegroundBrush}"
+                                        Glyph="&#xE73E;"
+                                        Visibility="Collapsed" />
+                                </Border>
+                                <ContentPresenter
+                                    Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Foreground="{TemplateBinding Foreground}" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Unchecked" />
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="CheckCircle.Background" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Indeterminate">
+                                            <VisualState.Setters>
+                                                <Setter Target="CheckCircle.Background" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckGlyph.Glyph" Value="&#xE738;" />
+                                                <Setter Target="CheckGlyph.Visibility" Value="Visible" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="CheckCircle.Opacity" Value="0.82" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="CheckCircle.Opacity" Value="0.65" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="CheckCircle.Opacity" Value="0.4" />
+                                            </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>

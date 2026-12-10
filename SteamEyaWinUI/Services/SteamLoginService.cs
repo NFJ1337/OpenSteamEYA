@@ -50,7 +50,7 @@ internal sealed class SteamLoginService
                 accountCrc32);
 
             progress?.Report(Loc.T("Steam_Progress_StartingSteam"));
-            _steamProcessService.LaunchSteamWithLogin(paths, accountName);
+            _steamProcessService.LaunchSteamWithLogin(paths, accountName, progress);
 
             TryPushCs2Cloud(paths, token.SteamId, progress);
 
@@ -86,7 +86,7 @@ internal sealed class SteamLoginService
             progress?.Report(Loc.T("Steam_Progress_WritingConfig"));
             _steamConfigService.RememberLoginAccount(paths, accountName, targetSteamId);
         }
-        _steamProcessService.LaunchSteamWithPassword(paths, accountName, password);
+        _steamProcessService.LaunchSteamWithPassword(paths, accountName, password, progress);
 
         // 与 Token 登录保持一致：启动 Steam 后按设置开关同步来源账号的 CS2 云端设置。
         if (!string.IsNullOrWhiteSpace(targetSteamId))
@@ -208,7 +208,7 @@ internal sealed class SteamLoginService
             _steamConfigService.RestoreLoginFiles(paths, account);
 
             progress?.Report(Loc.T("Steam_Progress_StartingSteam"));
-            _steamProcessService.LaunchSteamWithLogin(paths, account.AccountName);
+            _steamProcessService.LaunchSteamWithLogin(paths, account.AccountName, progress);
 
             TryPushCs2Cloud(paths, account.SteamId, progress);
 

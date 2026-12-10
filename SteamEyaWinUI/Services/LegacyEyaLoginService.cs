@@ -40,7 +40,7 @@ internal sealed class LegacyEyaLoginService
             _steamConfigService.SetAutoLoginUser(accountName);
 
             progress?.Report(Loc.T("Steam_Progress_StartingSteam"));
-            _steamProcessService.LaunchSteamWithLogin(paths, accountName);
+            _steamProcessService.LaunchSteamWithLogin(paths, accountName, progress);
 
             AppState.LoginService.TryPushCs2Cloud(paths, token.SteamId, progress);
 

@@ -32,37 +32,121 @@
             Opacity="0"
             Visibility="Collapsed" />
 
-        <!-- 自定义标题栏（拖动区域） -->
+        <!-- 自定义标题栏：系统最小化/最大化/关闭按钮已由三枚自绘圆点替代 -->
         <Grid x:Name="AppTitleBar" Background="Transparent">
+            <Grid.Resources>
+                <Style x:Key="WindowDotButtonStyle" TargetType="Button">
+                    <Setter Property="Width" Value="14" />
+                    <Setter Property="Height" Value="14" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="UseSystemFocusVisuals" Value="True" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="DotRoot" Background="Transparent">
+                                    <VisualStateManager.VisualStateGroups>
+                                        <VisualStateGroup x:Name="CommonStates">
+                                            <VisualState x:Name="Normal" />
+                                            <VisualState x:Name="PointerOver">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Dot.Opacity" Value="0.82" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Pressed">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Dot.Opacity" Value="0.62" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                            <VisualState x:Name="Disabled">
+                                                <VisualState.Setters>
+                                                    <Setter Target="Dot.Opacity" Value="0.35" />
+                                                </VisualState.Setters>
+                                            </VisualState>
+                                        </VisualStateGroup>
+                                    </VisualStateManager.VisualStateGroups>
+                                    <Ellipse
+                                        x:Name="Dot"
+                                        Fill="{TemplateBinding Background}" />
+                                    <ContentPresenter
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Grid.Resources>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid
+                x:Name="TitleBarDragRegion"
+                Grid.Column="0"
+                Background="Transparent"
+                PointerPressed="TitleBarDragRegion_PointerPressed"
+                PointerMoved="TitleBarDragRegion_PointerMoved"
+                PointerReleased="TitleBarDragRegion_PointerReleased"
+                PointerCanceled="TitleBarDragRegion_PointerCanceled"
+                PointerCaptureLost="TitleBarDragRegion_PointerCaptureLost"
+                DoubleTapped="TitleBarDragRegion_DoubleTapped">
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="10"
+                    Margin="16,0"
+                    VerticalAlignment="Center">
+                    <Image
+                        Source="ms-appx:///Assets/Logo.png"
+                        Width="18"
+                        Height="18" />
+                    <TextBlock
+                        Text="账号管理"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        x:Name="TitleVersionText"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        VerticalAlignment="Center" />
+                    <Button
+                        x:Name="RefreshBackgroundButton"
+                        MinWidth="0"
+                        MinHeight="24"
+                        Padding="8,2"
+                        Style="{StaticResource AuroraGlassButtonStyle}"
+                        FontSize="10"
+                        CornerRadius="12"
+                        VerticalAlignment="Center"
+                        Visibility="Collapsed"
+                        Click="RefreshBackgroundButton_Click" />
+                </StackPanel>
+            </Grid>
+
             <StackPanel
+                Grid.Column="1"
                 Orientation="Horizontal"
                 Spacing="10"
-                Margin="16,0"
+                Margin="0,0,32,0"
                 VerticalAlignment="Center">
-                <Image
-                    Source="ms-appx:///Assets/Logo.png"
-                    Width="18"
-                    Height="18" />
-                <TextBlock
-                    Text="账号管理"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    VerticalAlignment="Center" />
-                <TextBlock
-                    x:Name="TitleVersionText"
-                    Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    VerticalAlignment="Center" />
                 <Button
-                    x:Name="RefreshBackgroundButton"
-                    MinWidth="0"
-                    MinHeight="24"
-                    Padding="8,2"
-                    Style="{StaticResource AuroraGlassButtonStyle}"
-                    FontSize="10"
-                    CornerRadius="12"
-                    VerticalAlignment="Center"
-                    Visibility="Collapsed"
-                    Click="RefreshBackgroundButton_Click" />
+                    x:Name="MinimizeWindowButton"
+                    Style="{StaticResource WindowDotButtonStyle}"
+                    Background="#FFBD2E"
+                    Click="MinimizeWindowButton_Click" />
+                <Button
+                    x:Name="MaximizeWindowButton"
+                    Style="{StaticResource WindowDotButtonStyle}"
+                    Background="#28C840"
+                    Click="MaximizeWindowButton_Click" />
+                <Button
+                    x:Name="CloseWindowButton"
+                    Style="{StaticResource WindowDotButtonStyle}"
+                    Background="#FF5F57"
+                    Click="CloseWindowButton_Click" />
             </StackPanel>
         </Grid>
 
@@ -164,10 +248,10 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem
-                    x:Name="SettingsNavItem"
-                    Tag="settings">
+                    x:Name="UpdatesNavItem"
+                    Tag="updates">
                     <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE713;" />
+                        <FontIcon Glyph="&#xE895;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem
@@ -175,6 +259,13 @@
                     Tag="about">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE946;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem
+                    x:Name="SettingsNavItem"
+                    Tag="settings">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE713;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
@@ -234,6 +325,18 @@
                 </Grid>
             </Grid>
         </NavigationView>
+
+        <!-- 无边框窗口的透明缩放命中层：不绘制任何边框，只负责八个方向的拖拽缩放。 -->
+        <Grid x:Name="WindowResizeHitAreas" Grid.RowSpan="2" Canvas.ZIndex="450">
+            <Border Height="6" VerticalAlignment="Top" HorizontalAlignment="Stretch" Background="Transparent" Tag="top" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Height="6" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="Transparent" Tag="bottom" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="6" HorizontalAlignment="Left" VerticalAlignment="Stretch" Background="Transparent" Tag="left" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="6" HorizontalAlignment="Right" VerticalAlignment="Stretch" Background="Transparent" Tag="right" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Tag="topLeft" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Tag="topRight" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Tag="bottomLeft" PointerPressed="WindowResizeBorder_PointerPressed" />
+            <Border Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Tag="bottomRight" PointerPressed="WindowResizeBorder_PointerPressed" />
+        </Grid>
 
         <!-- 所有业务弹窗的透明宿主：主页面保持可见，弹窗外围不绘制任何遮罩。 -->
         <Grid

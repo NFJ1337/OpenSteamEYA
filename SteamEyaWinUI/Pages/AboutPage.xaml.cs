@@ -19,6 +19,7 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
     private long _downloadBytesReceived;
     private long? _downloadTotalBytes;
     private CancellationTokenSource? _downloadCts;
+    private bool _updatesOnlyView;
 
     // 更新日志卡片：优先读取随安装包分发的本地 TXT；缺失时才回退 GitHub Releases。
     private GitHubUpdateService.ReleaseChangelogInfo? _changelog;
@@ -47,6 +48,7 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        ApplyViewMode(string.Equals(e.Parameter as string, "updates", StringComparison.Ordinal));
 
         // 进页面时若还没查过更新，补一次（启动时的那次可能已被跳过）。
         if (AppState.LatestUpdate is null && !AppState.IsCheckingForUpdates)
@@ -57,6 +59,41 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
         // 更新日志同样按需实时拉取（已读到过就不重复请求）。
         _ = LoadChangelogAsync();
         _ = LoadReleaseHistoryAsync();
+    }
+
+    private void ApplyViewMode(bool updatesOnly)
+    {
+        _updatesOnlyView = updatesOnly;
+        AboutIdentityHeader.Visibility = updatesOnly ? Visibility.Visible : Visibility.Collapsed;
+        VersionUpdateModulesGrid.Visibility = updatesOnly ? Visibility.Visible : Visibility.Collapsed;
+        AboutModulesSection.Visibility = updatesOnly ? Visibility.Collapsed : Visibility.Visible;
+        AboutFooterInfo.Visibility = updatesOnly ? Visibility.Collapsed : Visibility.Visible;
+        AboutPageContentStack.VerticalAlignment =
+            updatesOnly ? VerticalAlignment.Center : VerticalAlignment.Top;
+        AboutPageContentStack.MinHeight = updatesOnly
+            ? Math.Max(0, ActualHeight - 40)
+            : 0;
+    }
+
+    private void AboutPageRoot_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (AboutModulesSection is null)
+        {
+            return;
+        }
+
+        // 主背景跟随窗口高度增长；内部模块仍保持固定 820 宽和原有位置。
+        AboutModulesSection.MinHeight = Math.Max(0, e.NewSize.Height - 120);
+        AboutPageContentStack.MinHeight = _updatesOnlyView
+            ? Math.Max(0, e.NewSize.Height - 40)
+            : 0;
+        if (VersionUpdateModulesGrid is not null)
+        {
+            // 版本更新页会随窗口增高，但不超过设定上限；超出部分由卡片内部滚动。
+            VersionUpdateModulesGrid.MinHeight = Math.Min(
+                630,
+                Math.Max(420, e.NewSize.Height - 150));
+        }
     }
 
     private void OnLanguageChanged()
@@ -537,6 +574,17 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
         await AppState.OpenUrlAsync(BilibiliAuthorSpaceUrl);
     }
 
+    private async void JoinAuthorQqButton_Click(object sender, RoutedEventArgs e)
+    {
+        await AppState.OpenUrlAsync(
+            "https://wpa.qq.com/msgrd?v=3&uin=261064327&site=qq&menu=yes");
+    }
+
+    private async void OpenFaqButton_Click(object sender, RoutedEventArgs e)
+    {
+        await AppState.OpenUrlAsync(GitHubUpdateService.RepositoryUrl);
+    }
+
     private Storyboard? _downloadHighlightPulse;
 
     /// <summary>「下载更新」按钮的高亮提示：有新版时亮起主题色描边并轻微呼吸，否则收起。</summary>
@@ -627,7 +675,16 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
             }
         }
 
-        AboutVersionText.Text = Loc.Tf("About_Version_Format", update?.CurrentVersion ?? GitHubUpdateService.CurrentVersion);
+        var displayedVersion = update?.CurrentVersion ?? GitHubUpdateService.CurrentVersion;
+        AboutVersionText.Text = Loc.Tf("About_Version_Format", displayedVersion);
+        if (AboutHeroVersionText is not null)
+        {
+            AboutHeroVersionText.Text = $"v{displayedVersion}";
+        }
+        if (AboutModulesHeroVersionText is not null)
+        {
+            AboutModulesHeroVersionText.Text = $"v{displayedVersion}";
+        }
 
         // 版本号下面那行：链接文字直接取常量，改仓库地址时只改一处。
         AboutHeaderRepoLink.Content = GitHubUpdateService.RepositoryUrl;

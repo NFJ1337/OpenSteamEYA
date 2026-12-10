@@ -649,8 +649,23 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
     private void RefreshHighlightBrush()
     {
-        var accent = AppState.UiColorService.BaseColor;
-        _highlightBrush.Color = Color.FromArgb(0x66, accent.R, accent.G, accent.B);
+        var settings = AppState.SettingsService.Load();
+        if (UiColorService.UsesCustomUiColor(settings.Theme))
+        {
+            // 自定义主题继续使用用户选定的颜色和原有强度。
+            var accent = AppState.UiColorService.BaseColor;
+            _highlightBrush.Color = Color.FromArgb(0x66, accent.R, accent.G, accent.B);
+            return;
+        }
+
+        // 标准浅色/深色主题保持灰阶，只把原有选中亮度适度加深。
+        var dark = string.Equals(
+            UiColorService.ResolveEffectiveTheme(settings.Theme, settings.UiColor),
+            "Dark",
+            StringComparison.OrdinalIgnoreCase);
+        _highlightBrush.Color = dark
+            ? Color.FromArgb(0x78, 90, 90, 90)
+            : Color.FromArgb(0x78, 210, 210, 210);
     }
 
     /// <summary>鼠标右键也在 PointerReleased 里立刻弹过菜单，RightTapped 只留给触屏/手写笔兜底；

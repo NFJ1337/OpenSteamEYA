@@ -33,6 +33,7 @@ internal sealed class UiColorService
     private bool _animated;
     private bool _darkTheme;
     private bool _fixedDark;
+    private bool _customUiColor;
 
     public Color BaseColor => _baseColor;
 
@@ -42,6 +43,7 @@ internal sealed class UiColorService
     {
         var parsedColor = TryParseColor(customColor);
         _fixedDark = string.Equals(theme, "FixedDark", StringComparison.OrdinalIgnoreCase);
+        _customUiColor = UsesCustomUiColor(theme);
         _darkTheme = IsDarkTheme(theme, parsedColor ?? AuroraPrimaryColor);
         var baseColor = parsedColor ?? (_darkTheme ? DefaultDarkUiColor : DefaultLightUiColor);
         _baseColor = _darkTheme ? baseColor : NormalizeDisplayHue(baseColor);
@@ -213,8 +215,12 @@ internal sealed class UiColorService
                 ? GlassColor(76)
                 : Color.FromArgb(255, 237, 237, 237);
         var navSelected = _fixedDark
-            ? Color.FromArgb(255, 45, 45, 45)
-            : WithAlpha(_darkTheme ? (byte)42 : (byte)72, color);
+            ? Color.FromArgb(255, 54, 54, 54)
+            : _customUiColor
+                ? WithAlpha(_darkTheme ? (byte)42 : (byte)72, color)
+                : _darkTheme
+                    ? Color.FromArgb(255, 52, 52, 52)
+                    : Color.FromArgb(255, 230, 230, 230);
 
         SetBrushColor(resources, "AuroraGlassBrush", glass);
         SetBrushColor(resources, "AuroraGlassStrongBrush", glassStrong);
