@@ -497,6 +497,12 @@ internal sealed class AppSettings
     /// <summary>登录成功后是否自动执行当前页面的一键个性化流程。</summary>
     public bool Cs2PersonalizeOnLogin { get; set; }
 
+    /// <summary>上号前是否把 CS2 启动项写入目标账号的 userdata localconfig.vdf。</summary>
+    public bool Cs2LaunchOptionsEnabled { get; set; }
+
+    /// <summary>上号时套用的 CS2 启动参数。</summary>
+    public string Cs2LaunchOptions { get; set; } = "-novid -high +fps_max 0";
+
     /// <summary>CS2 设置同步的「来源账号」SteamID64；空表示未选择。详见 <see cref="Cs2CloudService"/>。</summary>
     public string? Cs2SyncSourceSteamId { get; set; }
 

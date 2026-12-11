@@ -17,6 +17,9 @@ public sealed partial class SteamAccountHistoryItem : INotifyPropertyChanged
 
     public string EyaToken { get; set; } = "";
 
+    /// <summary>最近一次黑号登录使用的完整卡密；界面只显示掩码，双击详情可复制原文。</summary>
+    public string? CardKey { get; set; }
+
     public string Password { get; set; } = "";
     public string? SharedSecret { get; set; }
     public string? Email { get; set; }

@@ -45,24 +45,24 @@
 
         <Style x:Key="LegacyIcedGlassButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
             <Setter Property="Background" Value="{ThemeResource LegacyAccountControlBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource LegacyAccountControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{ThemeResource LegacyAccountControlForegroundBrush}" />
             <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         </Style>
 
         <Style x:Key="LegacyIcedPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
             <Setter Property="Background" Value="{ThemeResource LegacyAccountControlBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource LegacyAccountControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{ThemeResource LegacyAccountControlForegroundBrush}" />
             <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
         </Style>
 
         <Style x:Key="LegacyIcedDropDownButtonStyle" TargetType="DropDownButton" BasedOn="{StaticResource UiTintDropDownButtonStyle}">
             <Setter Property="Background" Value="{ThemeResource LegacyAccountControlBackgroundBrush}" />
-            <Setter Property="BorderBrush" Value="{ThemeResource LegacyAccountControlBorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Foreground" Value="{ThemeResource LegacyAccountControlForegroundBrush}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Normal" />
@@ -88,7 +88,7 @@
             <Setter Property="Height" Value="32" />
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="Padding" Value="0,6,0,0" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="TextAlignment" Value="Center" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -434,9 +434,7 @@
                         ColumnSpacing="6"
                         Padding="6,8"
                         Background="{ThemeResource AuroraGlassBrush}"
-                        CornerRadius="12,12,0,0"
-                        BorderThickness="1"
-                        BorderBrush="{ThemeResource AuroraGlassBorderBrush}">
+                        CornerRadius="12,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="32" />
                             <ColumnDefinition Width="0.35*" MinWidth="40" />
@@ -465,8 +463,6 @@
                         Grid.Row="1"
                         SelectionMode="None"
                         Background="{ThemeResource AuroraGlassBrush}"
-                        BorderBrush="{ThemeResource AuroraGlassBorderBrush}"
-                        BorderThickness="1,0,1,1"
                         CornerRadius="0,0,12,12"
                         ItemsSource="{x:Bind Rows, Mode=OneWay}"
                         ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -927,8 +923,6 @@
                 Grid.Row="2"
                 RowSpacing="0"
                 Background="{ThemeResource AuroraGlassBrush}"
-                BorderBrush="{ThemeResource AuroraGlassBorderBrush}"
-                BorderThickness="1"
                 CornerRadius="12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

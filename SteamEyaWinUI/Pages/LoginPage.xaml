@@ -125,7 +125,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <SelectorBar x:Name="ModeSelector" SelectionChanged="ModeSelector_SelectionChanged" Background="{ThemeResource AuroraGlassStrongBrush}" BorderBrush="{ThemeResource AuroraGlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="4">
+                <SelectorBar x:Name="ModeSelector" SelectionChanged="ModeSelector_SelectionChanged" Background="{ThemeResource AuroraGlassStrongBrush}" BorderBrush="Transparent" BorderThickness="0" CornerRadius="14" Padding="4">
                     <!-- 黑号存储：攒还没登录过的卡密（按来源导入、验号、删除、送去 Token 登录）—— 放在 Token登录 左边 -->
                     <SelectorBarItem x:Name="CardStoreModeItem" Text="{x:Bind Strings.Get('Login_Mode_CardStore'), Mode=OneWay}">
                         <SelectorBarItem.Icon>

@@ -75,6 +75,7 @@ public sealed partial class MainWindow : Window
     private bool _externalActivationReady;
     private bool _cs2TrackerWarmupInitialized;
     private Task? _cs2TrackerWarmupTask;
+    private ConfigurableDesktopAcrylicBackdrop? _darkAcrylicBackdrop;
     private CancellationTokenSource? _autoBackgroundRefreshCts;
     private string? _currentAutomaticBackgroundFile;
     private int _backgroundImageLoadGeneration;
@@ -150,12 +151,20 @@ public sealed partial class MainWindow : Window
             new KeyEventHandler(OnIntroKeyDown),
             handledEventsToo: true);
 
-        // 背景层按系统能力挑：Windows 11 用 Mica；Windows 10 退到桌面亚克力。
-        SystemBackdrop = CreateDefaultSystemBackdrop();
         SetWindowIcon();
         TitleVersionText.Text = $"v{GitHubUpdateService.CurrentVersion}";
 
         ApplyTheme(ParseTheme(startupSettings.Theme, startupSettings.UiColor));
+        // 仅标准深色主题使用参考程序同款的 50% 原生 Acrylic；其它主题保持原有 Mica。
+        var useDarkAcrylic = string.Equals(
+            startupSettings.Theme,
+            "FixedDark",
+            StringComparison.OrdinalIgnoreCase);
+        _darkAcrylicBackdrop = useDarkAcrylic
+            ? new ConfigurableDesktopAcrylicBackdrop(0.58f)
+            : null;
+        SystemBackdrop = _darkAcrylicBackdrop ?? CreateDefaultSystemBackdrop();
+        Activated += MainWindow_Activated;
         RefreshNavText();
         Loc.LanguageChanged += RefreshNavText;
 
@@ -823,6 +832,17 @@ public sealed partial class MainWindow : Window
             : DesktopAcrylicController.IsSupported()
                 ? new DesktopAcrylicBackdrop()
                 : null;
+
+    private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
+    {
+        if (_darkAcrylicBackdrop is null)
+        {
+            return;
+        }
+
+        _darkAcrylicBackdrop.ForceActive();
+        DispatcherQueue.TryEnqueue(() => _darkAcrylicBackdrop?.ForceActive());
+    }
 
     /// <summary>
     /// 提示条底色：取对话框底色与当前 UI 主题色做不透明混合（不吃透背后的内容），
@@ -2093,6 +2113,7 @@ public sealed partial class MainWindow : Window
         }
 
         AppWindow.Show(true);
+        _ = ShowWindow(s_hwnd, SwRestore);
         if (AppWindow.Presenter is OverlappedPresenter
             {
                 State: OverlappedPresenterState.Minimized
@@ -2102,6 +2123,7 @@ public sealed partial class MainWindow : Window
         }
 
         Activate();
+        _ = SetForegroundWindow(s_hwnd);
         ScheduleWindowActivationCoverDismiss();
         if (ContentFrame.Content is SettingsPage settingsPage)
         {
@@ -2280,6 +2302,10 @@ public sealed partial class MainWindow : Window
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool ShowWindow(nint hwnd, int command);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(nint hwnd);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

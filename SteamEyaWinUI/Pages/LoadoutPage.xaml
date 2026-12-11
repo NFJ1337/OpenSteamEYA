@@ -52,7 +52,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <SelectorBar x:Name="TeamSelector" SelectionChanged="TeamSelector_SelectionChanged" Background="{ThemeResource AuroraGlassStrongBrush}" BorderBrush="{ThemeResource AuroraGlassBorderBrush}" BorderThickness="1" CornerRadius="14" Padding="4">
+            <SelectorBar x:Name="TeamSelector" SelectionChanged="TeamSelector_SelectionChanged" Background="{ThemeResource AuroraGlassStrongBrush}" BorderBrush="Transparent" BorderThickness="0" CornerRadius="14" Padding="4">
                 <SelectorBarItem x:Name="TeamTItem" Text="{x:Bind Strings.Get('Loadout_Team_T'), Mode=OneWay}" IsSelected="True" />
                 <SelectorBarItem x:Name="TeamCtItem" Text="{x:Bind Strings.Get('Loadout_Team_Ct'), Mode=OneWay}" />
             </SelectorBar>

@@ -14,6 +14,11 @@ namespace SteamEyaWinUI.Pages;
 
 public sealed partial class AboutPage : Page, INotifyPropertyChanged
 {
+    private const double PageVerticalPadding = 40;
+    private const double UpdatesHeaderHeight = 88;
+    private const double UpdatesHeaderSpacing = 16;
+    private const double UpdatesMinimumContentHeight = 420;
+
     private readonly DispatcherQueue _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
     private bool _isDownloadingUpdate;
     private long _downloadBytesReceived;
@@ -68,11 +73,13 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
         VersionUpdateModulesGrid.Visibility = updatesOnly ? Visibility.Visible : Visibility.Collapsed;
         AboutModulesSection.Visibility = updatesOnly ? Visibility.Collapsed : Visibility.Visible;
         AboutFooterInfo.Visibility = updatesOnly ? Visibility.Collapsed : Visibility.Visible;
+        LegacyAboutContent.VerticalScrollBarVisibility =
+            updatesOnly ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        LegacyAboutContent.VerticalScrollMode =
+            updatesOnly ? ScrollMode.Disabled : ScrollMode.Auto;
         AboutPageContentStack.VerticalAlignment =
-            updatesOnly ? VerticalAlignment.Center : VerticalAlignment.Top;
-        AboutPageContentStack.MinHeight = updatesOnly
-            ? Math.Max(0, ActualHeight - 40)
-            : 0;
+            updatesOnly ? VerticalAlignment.Stretch : VerticalAlignment.Top;
+        UpdateLayoutHeights(ActualHeight);
     }
 
     private void AboutPageRoot_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -82,18 +89,33 @@ public sealed partial class AboutPage : Page, INotifyPropertyChanged
             return;
         }
 
-        // 主背景跟随窗口高度增长；内部模块仍保持固定 820 宽和原有位置。
-        AboutModulesSection.MinHeight = Math.Max(0, e.NewSize.Height - 120);
-        AboutPageContentStack.MinHeight = _updatesOnlyView
-            ? Math.Max(0, e.NewSize.Height - 40)
-            : 0;
-        if (VersionUpdateModulesGrid is not null)
+        UpdateLayoutHeights(e.NewSize.Height);
+    }
+
+    private void UpdateLayoutHeights(double pageHeight)
+    {
+        var contentHeight = Math.Max(0, pageHeight - PageVerticalPadding);
+        AboutPageContentStack.MinHeight = 0;
+        AboutPageContentStack.Height = _updatesOnlyView ? contentHeight : double.NaN;
+
+        if (VersionUpdateModulesGrid is null)
         {
-            // 版本更新页会随窗口增高，但不超过设定上限；超出部分由卡片内部滚动。
-            VersionUpdateModulesGrid.MinHeight = Math.Min(
-                630,
-                Math.Max(420, e.NewSize.Height - 150));
+            return;
         }
+
+        // 版本更新页不使用外层滚动：三卡区域吃掉页头之外的剩余高度，
+        // 主窗口高度来自选项配置保存值，因此卡片会随窗口恢复/缩放同步调整。
+        VersionUpdateModulesGrid.Height = _updatesOnlyView
+            ? Math.Max(
+                UpdatesMinimumContentHeight,
+                contentHeight - UpdatesHeaderHeight - UpdatesHeaderSpacing)
+            : double.NaN;
+        VersionUpdateModulesGrid.MinHeight = 0;
+
+        // 版本概述页仍保持原来的可滚动行为，主模块背景跟随窗口高度增长。
+        AboutModulesSection.MinHeight = _updatesOnlyView
+            ? 0
+            : Math.Max(0, pageHeight - 120);
     }
 
     private void OnLanguageChanged()

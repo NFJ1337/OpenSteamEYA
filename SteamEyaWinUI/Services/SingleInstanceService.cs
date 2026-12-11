@@ -1,4 +1,5 @@
 using System.Threading;
+using System.Runtime.InteropServices;
 
 namespace SteamEyaWinUI.Services;
 
@@ -10,6 +11,7 @@ internal sealed partial class SingleInstanceService : IDisposable
 {
     private const string MutexName = @"Local\OpenSteamEYA.MainInstance";
     private const string ActivationEventName = @"Local\OpenSteamEYA.ActivateExisting";
+    private const int AsfwAny = -1;
 
     private readonly Mutex _mutex;
     private readonly CancellationTokenSource _cancellation = new();
@@ -64,6 +66,10 @@ internal sealed partial class SingleInstanceService : IDisposable
 
     private static void SignalExistingInstance()
     {
+        // 第二个进程由资源管理器启动时仍持有前台激活权限。先把该权限交给现有实例，
+        // 否则主窗口即使恢复可见，也可能被资源管理器窗口压在后台。
+        _ = AllowSetForegroundWindow(AsfwAny);
+
         // 主实例可能刚拿到互斥量、尚未创建事件；短时间内重试，避免启动竞态导致无法唤起。
         for (var attempt = 0; attempt < 30; attempt++)
         {
@@ -83,6 +89,10 @@ internal sealed partial class SingleInstanceService : IDisposable
             }
         }
     }
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int processId);
 
     private void ListenForActivation(Action activationRequested)
     {

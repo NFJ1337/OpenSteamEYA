@@ -172,7 +172,8 @@ internal sealed class AccountHistoryService
         string? prefetchedAvatarUrl = null,
         string? prefetchedAvatarPath = null,
         bool isWhiteAccount = false,
-        bool preserveLastLoginAt = false)
+        bool preserveLastLoginAt = false,
+        string? cardKey = null)
     {
         accountName = accountName.Trim();
         steamId = steamId.Trim();
@@ -213,6 +214,11 @@ internal sealed class AccountHistoryService
             item.SteamId = steamId;
             item.EyaToken = eyaToken;
             item.TokenExpiresAt = tokenExpiresAt;
+            if (!string.IsNullOrWhiteSpace(cardKey))
+            {
+                item.CardKey = cardKey.Trim();
+            }
+
             if (!preserveLastLoginAt)
             {
                 item.LastLoginAt = DateTimeOffset.Now;

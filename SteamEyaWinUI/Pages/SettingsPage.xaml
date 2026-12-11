@@ -632,8 +632,8 @@
                                     <MenuFlyout.MenuFlyoutPresenterStyle>
                                         <Style TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}">
                                             <Setter Property="Background" Value="{ThemeResource AuroraGlassStrongBrush}" />
-                                            <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
-                                            <Setter Property="BorderThickness" Value="1" />
+                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                            <Setter Property="BorderThickness" Value="0" />
                                             <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                                             <Setter Property="Padding" Value="4" />
                                             <Setter Property="MinWidth" Value="160" />
@@ -696,6 +696,41 @@
                             Checked="Cs2LoginActionCheck_Changed"
                             Unchecked="Cs2LoginActionCheck_Changed" />
                     </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="{x:Bind Strings.Get('Settings_Cs2LaunchOptions_Title'), Mode=OneWay}"
+                            Style="{StaticResource SectionTitleTextStyle}"
+                            FontSize="14"
+                            VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                Text="{x:Bind Strings.Get('Settings_Cs2LaunchOptions_ApplyOnLogin'), Mode=OneWay}"
+                                Foreground="{ThemeResource AuroraTextMutedBrush}"
+                                VerticalAlignment="Center" />
+                            <ToggleSwitch
+                                x:Name="Cs2LaunchOptionsToggle"
+                                MinWidth="0"
+                                OnContent="{x:Null}"
+                                OffContent="{x:Null}"
+                                Toggled="Cs2LaunchOptionsToggle_Toggled" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBox
+                        x:Name="Cs2LaunchOptionsBox"
+                        Style="{StaticResource UiTintTextBoxStyle}"
+                        PlaceholderText="{x:Bind Strings.Get('Settings_Cs2LaunchOptions_Placeholder'), Mode=OneWay}"
+                        IsSpellCheckEnabled="False"
+                        MaxLength="500"
+                        TextChanged="Cs2LaunchOptionsBox_TextChanged" />
                 </StackPanel>
             </Border>
 

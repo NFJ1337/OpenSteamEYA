@@ -578,6 +578,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		try
 		{
 			var (accountName, eyaToken) = await GetCredentialsAsync(cancellationToken);
+			var cardKey = GetCurrentLoginCardKey();
 			EnsureTokenValidForAction(eyaToken, "Login_Action_Login");
 			UpdateAccountInfo(accountName, eyaToken);
 			await EnsureTokenAcceptedBySteamAsync(
@@ -595,7 +596,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			}
 			else
 			{
-				string text = await SaveLoginHistoryAsync(result, eyaToken, profile);
+				string text = await SaveLoginHistoryAsync(result, eyaToken, profile, cardKey);
 				ShowStatus(Loc.Tf("Login_Status_LoginStarted_Format", result.SteamId, FormatHelper.FormatRemaining(result.Remaining), text), (!_lastLoginHistorySaveFailed) ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
 			}
 			if (IsTokenLoginMode)
@@ -818,9 +819,10 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 		try
 		{
 			var (accountName, eyaToken) = await GetCredentialsAsync(cancellationToken);
+			var cardKey = GetCurrentLoginCardKey();
 			UpdateAccountInfo(accountName, eyaToken);
 			LoginResult result = await Task.Run(() => AppState.LegacyEyaLoginService.Login(accountName, eyaToken, progress), cancellationToken);
-			string text = await SaveLoginHistoryAsync(result, eyaToken, null);
+			string text = await SaveLoginHistoryAsync(result, eyaToken, null, cardKey);
 			ShowStatus(Loc.Tf("Login_Status_LoginStarted_Format", result.SteamId, FormatHelper.FormatRemaining(result.Remaining), text), (!_lastLoginHistorySaveFailed) ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
 		}
 		catch (OperationCanceledException)
@@ -1962,13 +1964,50 @@ entry.StatusBrush = ResolveCardStoreStatusBrush(entry);
 		return csPremierScoreResult;
 	}
 
-	private async Task<string> SaveLoginHistoryAsync(LoginResult result, string eyaToken, SteamAccountHistoryItem? prefetchedProfile)
+	private string? GetCurrentLoginCardKey()
+	{
+		var cardKey = IsTokenLoginMode
+			? TokenLicenseKeyBox.Text
+			: IsLegacyEyaMode
+				? LegacyEyaLicenseKeyBox.Text
+				: IsAutoMode
+					? LicenseKeyBox.Text
+					: null;
+		return NullIfBlank(cardKey?.Trim());
+	}
+
+	private static string? FindCardKeyForSteamId(string steamId)
+	{
+		if (string.IsNullOrWhiteSpace(steamId))
+		{
+			return null;
+		}
+
+		return AppState.CardKeys.Entries
+			.FirstOrDefault(entry => string.Equals(entry.SteamId, steamId, StringComparison.OrdinalIgnoreCase))
+			?.Key;
+	}
+
+	private async Task<string> SaveLoginHistoryAsync(
+		LoginResult result,
+		string eyaToken,
+		SteamAccountHistoryItem? prefetchedProfile,
+		string? cardKey = null)
 	{
 		// 登录成功这条路：顺手把黑号存储里对应的卡密标成「已用」（标记，不删除）。
 		MarkCardStoreKeyUsed(result.SteamId);
 		try
 		{
-			await AppState.AccountHistoryService.SaveLoginAsync(result.AccountName, result.SteamId, eyaToken, result.ExpiresAt, NullIfBlank(prefetchedProfile?.PersonaName), NullIfBlank(prefetchedProfile?.AvatarUrl), NullIfBlank(prefetchedProfile?.AvatarPath));
+			cardKey = NullIfBlank(cardKey) ?? FindCardKeyForSteamId(result.SteamId);
+			await AppState.AccountHistoryService.SaveLoginAsync(
+				result.AccountName,
+				result.SteamId,
+				eyaToken,
+				result.ExpiresAt,
+				NullIfBlank(prefetchedProfile?.PersonaName),
+				NullIfBlank(prefetchedProfile?.AvatarUrl),
+				NullIfBlank(prefetchedProfile?.AvatarPath),
+				cardKey: cardKey);
 			AppState.ReloadHistory(result.SteamId);
 			ApplyStoredAccountInfoProfile(result.SteamId);
 			StartBackgroundProfileRefresh(result.SteamId);

@@ -48,6 +48,7 @@ internal sealed class SteamLoginService
                 token.SteamId,
                 encryptedJwt,
                 accountCrc32);
+            ApplyConfiguredCs2LaunchOptions(paths, token.SteamId, progress);
 
             progress?.Report(Loc.T("Steam_Progress_StartingSteam"));
             _steamProcessService.LaunchSteamWithLogin(paths, accountName, progress);
@@ -85,6 +86,7 @@ internal sealed class SteamLoginService
             TrySyncCs2UserdataFolders(paths, targetSteamId, progress);
             progress?.Report(Loc.T("Steam_Progress_WritingConfig"));
             _steamConfigService.RememberLoginAccount(paths, accountName, targetSteamId);
+            ApplyConfiguredCs2LaunchOptions(paths, targetSteamId, progress);
         }
         _steamProcessService.LaunchSteamWithPassword(paths, accountName, password, progress);
 
@@ -117,6 +119,7 @@ internal sealed class SteamLoginService
                 {
                     AppLog.Info($"账号密码登录：Steam 登录后解析到 SteamID={matched.SteamId}（{accountName}），开始 CS2 云推送。");
                     _steamConfigService.RememberLoginAccount(paths, accountName, matched.SteamId);
+                    ApplyConfiguredCs2LaunchOptions(paths, matched.SteamId, progress);
                     TryPushCs2Cloud(paths, matched.SteamId, progress);
                     return;
                 }
@@ -206,6 +209,7 @@ internal sealed class SteamLoginService
 
             progress?.Report(Loc.T("Steam_Progress_RestoringConfig"));
             _steamConfigService.RestoreLoginFiles(paths, account);
+            ApplyConfiguredCs2LaunchOptions(paths, account.SteamId, progress);
 
             progress?.Report(Loc.T("Steam_Progress_StartingSteam"));
             _steamProcessService.LaunchSteamWithLogin(paths, account.AccountName, progress);
@@ -283,6 +287,32 @@ internal sealed class SteamLoginService
         catch (Exception ex)
         {
             AppLog.Warn($"CS2 设置同步：复制来源账号 userdata 目录失败，忽略：{ex.Message}");
+        }
+    }
+
+    internal void ApplyConfiguredCs2LaunchOptions(
+        SteamPaths paths,
+        string steamId,
+        IProgress<string>? progress = null)
+    {
+        try
+        {
+            var settings = AppState.SettingsService.Load();
+            if (!settings.Cs2LaunchOptionsEnabled ||
+                string.IsNullOrWhiteSpace(settings.Cs2LaunchOptions))
+            {
+                return;
+            }
+
+            progress?.Report(Loc.T("Steam_Progress_ApplyingCs2LaunchOptions"));
+            _steamConfigService.ApplyCs2LaunchOptions(
+                paths,
+                steamId,
+                settings.Cs2LaunchOptions);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"写入 CS2 启动项失败，继续上号：{ex.Message}");
         }
     }
 

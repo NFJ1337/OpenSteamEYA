@@ -407,14 +407,15 @@
                 <Border Style="{StaticResource CardBorderStyle}">
                     <!-- 间距比原来紧一档：字段 + 备注 + 三个操作按钮要在一屏里放完，避免出纵向滚动条 -->
                     <StackPanel x:Name="HistoryDetailContentPanel" Spacing="12">
-                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                        <StackPanel Spacing="4" HorizontalAlignment="Stretch">
                             <!-- 不绑 DisplayName：留空才显示默认人像剪影（PersonPicture 会按文案取首字母），
                                  且语言切换重估绑定会把代码里清空的值盖回去。 -->
                             <!-- 顶部头像块整体缩小一档（92→68 / 20→17 / 间距 10→6），给下方字段留出高度。 -->
                             <PersonPicture
                                 x:Name="HistoryDetailAvatar"
                                 Width="56"
-                                Height="56" />
+                                Height="56"
+                                HorizontalAlignment="Center" />
                             <TextBlock
                                 x:Name="HistoryDetailAccountNameText"
                                 Text="{x:Bind Strings.Get('History_Detail_NoAccountSelected'), Mode=OneWay}"
@@ -428,11 +429,22 @@
                                 HorizontalAlignment="Center"
                                 Foreground="{ThemeResource AuroraTextMutedBrush}"
                                 TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="HistoryDetailCardKeyText"
+                                Visibility="Collapsed"
+                                IsDoubleTapEnabled="True"
+                                DoubleTapped="HistoryDetailCardKeyText_DoubleTapped"
+                                HorizontalAlignment="Stretch"
+                                TextAlignment="Left"
+                                Foreground="{ThemeResource AuroraTextMutedBrush}"
+                                TextWrapping="Wrap" />
                         </StackPanel>
 
-                        <MenuFlyoutSeparator />
-
-                        <Grid x:Name="HistoryDetailFieldsGrid" RowSpacing="8" ColumnSpacing="12">
+                        <Grid
+                            x:Name="HistoryDetailFieldsGrid"
+                            Margin="0,-8,0,0"
+                            RowSpacing="8"
+                            ColumnSpacing="12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />

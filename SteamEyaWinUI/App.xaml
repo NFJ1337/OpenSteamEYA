@@ -289,8 +289,8 @@
 
             <Style x:Key="AuroraGlassButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="14,7" />
@@ -300,8 +300,8 @@
             <!-- 浅色主题用中性按钮；深色主题由 UiColorService 恢复主题强调色。 -->
             <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource ThemedAccentButtonBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource ThemedAccentButtonBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Foreground" Value="{ThemeResource ThemedAccentButtonForegroundBrush}" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
@@ -309,20 +309,82 @@
                 <Setter Property="FontWeight" Value="Normal" />
             </Style>
 
+            <!-- 不显示 WinUI TextBox 自带的右侧清除按钮。 -->
+            <ControlTemplate x:Key="NoClearTextBoxTemplate" TargetType="TextBox">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <ContentPresenter
+                        x:Name="HeaderContentPresenter"
+                        Grid.Row="0"
+                        Content="{TemplateBinding Header}"
+                        ContentTemplate="{TemplateBinding HeaderTemplate}"
+                        FontWeight="Normal"
+                        Foreground="{ThemeResource TextControlHeaderForeground}"
+                        Margin="{ThemeResource TextBoxTopHeaderMargin}"
+                        TextWrapping="Wrap"
+                        VerticalAlignment="Top"
+                        Visibility="Collapsed" />
+                    <Border
+                        x:Name="BorderElement"
+                        Grid.Row="1"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Control.IsTemplateFocusTarget="True"
+                        MinWidth="{TemplateBinding MinWidth}"
+                        MinHeight="{TemplateBinding MinHeight}" />
+                    <ScrollViewer
+                        x:Name="ContentElement"
+                        Grid.Row="1"
+                        HorizontalScrollMode="{TemplateBinding ScrollViewer.HorizontalScrollMode}"
+                        HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                        VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                        IsHorizontalRailEnabled="{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}"
+                        IsVerticalRailEnabled="{TemplateBinding ScrollViewer.IsVerticalRailEnabled}"
+                        IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                        Margin="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}"
+                        Foreground="{TemplateBinding Foreground}"
+                        IsTabStop="False"
+                        AutomationProperties.AccessibilityView="Raw"
+                        ZoomMode="Disabled" />
+                    <TextBlock
+                        x:Name="PlaceholderTextContentPresenter"
+                        Grid.Row="1"
+                        Foreground="{ThemeResource TextControlPlaceholderForeground}"
+                        Margin="{TemplateBinding BorderThickness}"
+                        Padding="{TemplateBinding Padding}"
+                        Text="{TemplateBinding PlaceholderText}"
+                        TextAlignment="{TemplateBinding TextAlignment}"
+                        TextWrapping="{TemplateBinding TextWrapping}"
+                        IsHitTestVisible="False" />
+                </Grid>
+            </ControlTemplate>
+
+            <Style TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
+                <Setter Property="Template" Value="{StaticResource NoClearTextBoxTemplate}" />
+            </Style>
+
             <Style x:Key="UiTintTextBoxStyle" TargetType="TextBox">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassInputBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
+                <Setter Property="Template" Value="{StaticResource NoClearTextBoxTemplate}" />
                 <Setter Property="SelectionHighlightColor" Value="{ThemeResource TextControlSelectionHighlightColor}" />
                 <Setter Property="SelectionHighlightColorWhenNotFocused" Value="{ThemeResource TextControlSelectionHighlightColor}" />
             </Style>
             <Style x:Key="UiTintDropDownButtonStyle" TargetType="DropDownButton">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
@@ -334,8 +396,8 @@
                 TargetType="DropDownButton"
                 BasedOn="{StaticResource UiTintDropDownButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource LegacyAccountControlBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource LegacyAccountControlBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Foreground" Value="{ThemeResource LegacyAccountControlForegroundBrush}" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
@@ -345,8 +407,8 @@
             </Style>
             <Style x:Key="UiTintComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
@@ -363,8 +425,8 @@
             </Style>
             <Style TargetType="ComboBox" BasedOn="{StaticResource DefaultComboBoxStyle}">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
@@ -385,24 +447,24 @@
             <Style TargetType="ToolTip" BasedOn="{StaticResource DefaultToolTipStyle}">
                 <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassStrongBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="Padding" Value="10,6" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
             <Style TargetType="MenuFlyoutPresenter">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassStrongBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="Padding" Value="4" />
                 <Setter Property="MinWidth" Value="160" />
             </Style>
             <Style x:Key="AuroraOpaqueMenuFlyoutPresenterStyle" TargetType="MenuFlyoutPresenter">
                 <Setter Property="Background" Value="{ThemeResource AuroraGlassStrongOpaqueBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource AuroraGlassBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
                 <Setter Property="Padding" Value="4" />
                 <Setter Property="MinWidth" Value="160" />
@@ -520,14 +582,14 @@
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
                                                 <Setter Target="CheckCircle.Background" Value="{ThemeResource CheckMarkFillBrush}" />
-                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource AuroraTextMutedBrush}" />
                                                 <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Indeterminate">
                                             <VisualState.Setters>
                                                 <Setter Target="CheckCircle.Background" Value="{ThemeResource CheckMarkFillBrush}" />
-                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource CheckMarkFillBrush}" />
+                                                <Setter Target="CheckCircle.BorderBrush" Value="{ThemeResource AuroraTextMutedBrush}" />
                                                 <Setter Target="CheckGlyph.Glyph" Value="&#xE738;" />
                                                 <Setter Target="CheckGlyph.Visibility" Value="Visible" />
                                             </VisualState.Setters>
@@ -574,8 +636,8 @@
             </Style>
             <Style TargetType="ContentDialog">
                 <Setter Property="Background" Value="{ThemeResource DialogSurfaceBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="16" />
                 <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
                 <Setter Property="PrimaryButtonStyle" Value="{StaticResource ThemedDialogPrimaryButtonStyle}" />
@@ -803,8 +865,8 @@
             </Style>
             <Style TargetType="DatePicker">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
@@ -812,8 +874,8 @@
             </Style>
             <Style TargetType="TimePicker">
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="10" />
                 <Setter Property="MinHeight" Value="36" />
                 <Setter Property="Padding" Value="12,6" />
@@ -848,8 +910,8 @@
                 <Setter Property="FontFamily" Value="{ThemeResource SymbolThemeFontFamily}" />
                 <Setter Property="Foreground" Value="{ThemeResource AuroraTextBodyBrush}" />
                 <Setter Property="Background" Value="{ThemeResource CustomUiButtonBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CustomUiBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="CornerRadius" Value="8" />
                 <Setter Property="Template">
                     <Setter.Value>

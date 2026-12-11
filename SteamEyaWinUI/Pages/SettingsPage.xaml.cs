@@ -1726,6 +1726,10 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         Cs2ClearWorkshopOnLoginCheck.IsChecked = settings.Cs2ClearWorkshopOnLogin;
         Cs2ApplyLoadoutOnLoginCheck.IsChecked = settings.Cs2ApplyLoadoutOnLogin;
         Cs2PersonalizeOnLoginCheck.IsChecked = settings.Cs2PersonalizeOnLogin;
+        Cs2LaunchOptionsToggle.IsOn = settings.Cs2LaunchOptionsEnabled;
+        Cs2LaunchOptionsBox.Text = string.IsNullOrWhiteSpace(settings.Cs2LaunchOptions)
+            ? "-novid -high +fps_max 0"
+            : settings.Cs2LaunchOptions;
         _cs2SourceSteamId = settings.Cs2SyncSourceSteamId;
 
         if (clearInvalidSelection &&
@@ -1862,6 +1866,31 @@ public sealed partial class SettingsPage : Page, INotifyPropertyChanged
         settings.Cs2ClearWorkshopOnLogin = Cs2ClearWorkshopOnLoginCheck.IsChecked == true;
         settings.Cs2ApplyLoadoutOnLogin = Cs2ApplyLoadoutOnLoginCheck.IsChecked == true;
         settings.Cs2PersonalizeOnLogin = Cs2PersonalizeOnLoginCheck.IsChecked == true;
+        AppState.SettingsService.Save(settings);
+    }
+
+    private void Cs2LaunchOptionsToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_syncing)
+        {
+            return;
+        }
+
+        var settings = AppState.SettingsService.Load();
+        settings.Cs2LaunchOptionsEnabled = Cs2LaunchOptionsToggle.IsOn;
+        settings.Cs2LaunchOptions = Cs2LaunchOptionsBox.Text;
+        AppState.SettingsService.Save(settings);
+    }
+
+    private void Cs2LaunchOptionsBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_syncing)
+        {
+            return;
+        }
+
+        var settings = AppState.SettingsService.Load();
+        settings.Cs2LaunchOptions = Cs2LaunchOptionsBox.Text;
         AppState.SettingsService.Save(settings);
     }
 

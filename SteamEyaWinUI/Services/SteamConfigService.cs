@@ -99,6 +99,46 @@ internal sealed class SteamConfigService
     }
 
     /// <summary>
+    /// 将 CS2 启动项写入目标账号的 userdata localconfig.vdf。
+    /// Steam 的对应结构为 UserLocalConfigStore/Software/Valve/Steam/apps/730/LaunchOptions。
+    /// </summary>
+    public void ApplyCs2LaunchOptions(SteamPaths paths, string steamId, string launchOptions)
+    {
+        var options = launchOptions.Trim();
+        if (string.IsNullOrWhiteSpace(steamId) || options.Length == 0)
+        {
+            return;
+        }
+
+        if (!TryGetSteamAccountId(steamId, out var accountId))
+        {
+            AppLog.Warn($"CS2 启动项：SteamID 无法转换为账号 ID（{steamId}），跳过写入。");
+            return;
+        }
+
+        var localConfigPath = Path.Combine(
+            paths.UserdataPath,
+            accountId.ToString(CultureInfo.InvariantCulture),
+            "config",
+            "localconfig.vdf");
+        var localConfig = VdfDocument.LoadOrEmpty(localConfigPath);
+        var steam = EnsurePath(
+            localConfig,
+            "UserLocalConfigStore",
+            "Software",
+            "Valve",
+            "Steam");
+        var apps = EnsureObject(steam, "apps");
+        var cs2 = EnsureObject(apps, "730");
+        cs2["LaunchOptions"] = options;
+
+        BackupBeforeWrite(localConfigPath);
+        VdfDocument.Save(localConfigPath, localConfig);
+        AppLog.Info(
+            $"已写入 CS2 启动项：SteamID={steamId}，accountId={accountId}，参数=\"{options}\"。");
+    }
+
+    /// <summary>
     /// 密码登录不会经过 EYA 的 ConnectCache 写入流程，Steam 新版本又不再可靠地把
     /// <c>-login &lt;账号&gt; &lt;密码&gt; -RememberPassword</c> 自动补进登录列表。
     /// 因此在启动 Steam 前先写入 config.vdf 与 loginusers.vdf，让账号出现在选择列表；
@@ -683,6 +723,19 @@ internal sealed class SteamConfigService
     {
         const ulong individualAccountUniverseBase = 76561197960265728UL;
         return (individualAccountUniverseBase + accountId).ToString(CultureInfo.InvariantCulture);
+    }
+
+    private static bool TryGetSteamAccountId(string steamId64, out uint accountId)
+    {
+        accountId = 0;
+        if (!ulong.TryParse(steamId64.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var steamId) ||
+            steamId <= 76561197960265728UL)
+        {
+            return false;
+        }
+
+        accountId = (uint)(steamId & 0xFFFFFFFFUL);
+        return accountId != 0;
     }
 
     private static string? FindAccountNameBySteamId(

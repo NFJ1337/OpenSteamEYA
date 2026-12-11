@@ -18,6 +18,17 @@ internal sealed class UiColorService
     private static readonly Color FixedDarkButtonColor = Color.FromArgb(255, 52, 52, 52);
     private static readonly Color FixedDarkInputColor = Color.FromArgb(255, 62, 62, 62);
     private static readonly Color FixedDarkBorderColor = Color.FromArgb(255, 60, 60, 60);
+    private static readonly Color FixedDarkAcrylicCanvasColor = Color.FromArgb(56, 24, 24, 30);
+    private static readonly Color FixedDarkAcrylicPaneColor = Color.FromArgb(88, 47, 47, 55);
+    private static readonly Color FixedDarkAcrylicCardColor = Color.FromArgb(96, 60, 60, 70);
+    private static readonly Color FixedDarkAcrylicStrongCardColor = Color.FromArgb(120, 68, 68, 79);
+    private static readonly Color FixedDarkAcrylicInputColor = Color.FromArgb(112, 68, 68, 79);
+    private static readonly Color FixedDarkAcrylicBorderColor = Color.FromArgb(0, 255, 255, 255);
+    private static readonly Color FixedDarkAcrylicButtonColor = Color.FromArgb(90, 70, 70, 82);
+    private static readonly Color FixedDarkAcrylicTableHeaderColor = Color.FromArgb(60, 255, 255, 255);
+    private static readonly Color FixedDarkAcrylicNavHoverColor = Color.FromArgb(64, 255, 255, 255);
+    private static readonly Color FixedDarkAcrylicNavSelectedColor = Color.FromArgb(82, 255, 255, 255);
+    private static readonly Color FixedDarkAcrylicDialogColor = Color.FromArgb(238, 38, 38, 45);
     private static readonly string[] AccentBrushKeys =
     [
         "AccentFillColorDefaultBrush",
@@ -134,9 +145,9 @@ internal sealed class UiColorService
             SetGradientColors(
                 resources,
                 "AuroraPageBackgroundBrush",
-                FixedDarkCanvasColor,
-                FixedDarkCanvasColor,
-                FixedDarkCanvasColor);
+                FixedDarkAcrylicCanvasColor,
+                FixedDarkAcrylicCanvasColor,
+                FixedDarkAcrylicCanvasColor);
             SetGradientColors(
                 resources,
                 "AuroraAccentGradientBrush",
@@ -157,42 +168,42 @@ internal sealed class UiColorService
         }
 
         var glass = _fixedDark
-            ? FixedDarkCardColor
+            ? FixedDarkAcrylicCardColor
             : _darkTheme
                 ? GlassColor(142)
                 : Color.FromArgb(253, 255, 255, 255);
         var glassStrong = _fixedDark
-            ? FixedDarkStrongCardColor
+            ? FixedDarkAcrylicStrongCardColor
             : _darkTheme
                 ? GlassColor(196)
                 : Color.FromArgb(255, 255, 255, 255);
         var glassInput = _fixedDark
-            ? FixedDarkInputColor
+            ? FixedDarkAcrylicInputColor
             : _darkTheme
                 ? GlassColor(190)
                 : Color.FromArgb(255, 252, 252, 252);
         var border = _fixedDark
-            ? FixedDarkBorderColor
+            ? FixedDarkAcrylicBorderColor
             : _darkTheme
                 ? GlassColor(154)
                 : Color.FromArgb(255, 234, 234, 234);
         var controlBorder = _fixedDark
-            ? FixedDarkBorderColor
+            ? FixedDarkAcrylicBorderColor
             : _darkTheme
                 ? border
                 : Color.FromArgb(255, 234, 234, 234);
         var buttonSurface = _fixedDark
-            ? FixedDarkButtonColor
+            ? FixedDarkAcrylicButtonColor
             : _darkTheme
                 ? GlassColor(132)
                 : Color.FromArgb(255, 252, 252, 252);
         var loadoutSlotBackground = _fixedDark
-            ? FixedDarkButtonColor
+            ? FixedDarkAcrylicButtonColor
             : _darkTheme
                 ? GlassColor(132)
                 : Color.FromArgb(255, 36, 54, 79);
         var loadoutPoolBackground = _fixedDark
-            ? FixedDarkPaneColor
+            ? FixedDarkAcrylicPaneColor
             : _darkTheme
                 ? GlassColor(132)
                 : Color.FromArgb(255, 32, 43, 58);
@@ -200,22 +211,22 @@ internal sealed class UiColorService
             ? controlBorder
             : Color.FromArgb(255, 36, 54, 79);
         var pane = _fixedDark
-            ? FixedDarkPaneColor
+            ? FixedDarkAcrylicPaneColor
             : _darkTheme
                 ? GlassColor(112)
                 : Color.FromArgb(255, 250, 250, 250);
         var tableHeader = _fixedDark
-            ? Color.FromArgb(255, 42, 42, 42)
+            ? FixedDarkAcrylicTableHeaderColor
             : _darkTheme
                 ? GlassColor(48)
                 : Color.FromArgb(255, 247, 247, 247);
         var navHover = _fixedDark
-            ? FixedDarkButtonColor
+            ? FixedDarkAcrylicNavHoverColor
             : _darkTheme
                 ? GlassColor(76)
                 : Color.FromArgb(255, 237, 237, 237);
         var navSelected = _fixedDark
-            ? Color.FromArgb(255, 54, 54, 54)
+            ? FixedDarkAcrylicNavSelectedColor
             : _customUiColor
                 ? WithAlpha(_darkTheme ? (byte)42 : (byte)72, color)
                 : _darkTheme
@@ -225,12 +236,14 @@ internal sealed class UiColorService
         SetBrushColor(resources, "AuroraGlassBrush", glass);
         SetBrushColor(resources, "AuroraGlassStrongBrush", glassStrong);
         var strongGlassBackdrop = _fixedDark
-            ? FixedDarkPaneColor
+            ? FixedDarkAcrylicCanvasColor
             : PageBackgroundColor(color, _darkTheme ? 0.10 : 0.12);
         SetBrushColor(
             resources,
             "AuroraGlassStrongOpaqueBrush",
-            CompositeOver(glassStrong, strongGlassBackdrop));
+            _fixedDark
+                ? FixedDarkAcrylicDialogColor
+                : CompositeOver(glassStrong, strongGlassBackdrop));
         SetBrushColor(resources, "AuroraGlassButtonBrush", buttonSurface);
         SetBrushColor(resources, "AuroraGlassInputBrush", glassInput);
         SetBrushColor(resources, "AuroraGlassBorderBrush", border);
@@ -240,7 +253,7 @@ internal sealed class UiColorService
             resources,
             "TableSurfaceBrush",
             _fixedDark
-                ? FixedDarkPaneColor
+                ? FixedDarkAcrylicPaneColor
                 : _darkTheme
                     ? pane
                     : Color.FromArgb(255, 253, 253, 253));
@@ -271,7 +284,7 @@ internal sealed class UiColorService
         SetBrushColor(resources, "CustomUiPageBrush", Color.FromArgb(0, 0, 0, 0));
         SetBrushColor(resources, "CustomUiCardBrush", glass);
         var dialogBackground = _fixedDark
-            ? FixedDarkCardColor
+            ? FixedDarkAcrylicDialogColor
             : _darkTheme
                 ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
                 : Color.FromArgb(255, 252, 252, 252);
@@ -285,7 +298,10 @@ internal sealed class UiColorService
                     ? Blend(Color.FromArgb(255, 27, 24, 45), color, 0.08)
                     : Color.FromArgb(255, 255, 255, 255));
         SetBrushColor(resources, "CustomUiButtonBrush", buttonSurface);
-        SetBrushColor(resources, "CustomUiBorderBrush", controlBorder);
+        SetBrushColor(
+            resources,
+            "CustomUiBorderBrush",
+            _fixedDark ? Color.FromArgb(0, 0, 0, 0) : controlBorder);
 
         SetBrushColor(
             resources,
@@ -353,7 +369,7 @@ internal sealed class UiColorService
         SetBrushColor(
             resources,
             "ThemedAccentButtonBorderBrush",
-            _fixedDark ? FixedDarkBorderColor : _darkTheme ? color : controlBorder);
+            _fixedDark ? Color.FromArgb(0, 0, 0, 0) : _darkTheme ? color : controlBorder);
         SetBrushColor(
             resources,
             "LegacyAccountControlBackgroundBrush",
@@ -361,7 +377,7 @@ internal sealed class UiColorService
         SetBrushColor(
             resources,
             "LegacyAccountControlBorderBrush",
-            controlBorder);
+            _fixedDark ? Color.FromArgb(0, 0, 0, 0) : controlBorder);
         SetBrushColor(
             resources,
             "LegacyAccountControlDisabledBackgroundBrush",

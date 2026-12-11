@@ -325,12 +325,26 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
             Environment.NewLine,
             accounts.Select(account => $"{account.AccountName}----{account.EyaToken}"));
 
+        if (!TryCopySensitiveTextToClipboard(text))
+        {
+            AppState.ShowStatus(Loc.T("History_Status_ClipboardWriteFail"), InfoBarSeverity.Error);
+            return;
+        }
+
+        var statusMessage = accounts.Count == 1
+            ? Loc.Tf("History_Status_Exported_One_Format", accounts[0].AccountTitle)
+            : Loc.Tf("History_Status_Exported_Many_Format", accounts.Count);
+        AppState.ShowStatus(statusMessage, InfoBarSeverity.Success);
+    }
+
+    private static bool TryCopySensitiveTextToClipboard(string text)
+    {
         var package = new DataPackage();
         package.SetText(text);
 
         try
         {
-            // 导出内容为敏感凭据：不进 Win+V 剪贴板历史、不随云剪贴板漫游。
+            // 凭据不进 Win+V 剪贴板历史、不随云剪贴板漫游。
             var options = new ClipboardContentOptions
             {
                 IsAllowedInHistory = false,
@@ -338,14 +352,13 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
             };
             if (!Clipboard.SetContentWithOptions(package, options))
             {
-                // 个别系统配置下 SetContentWithOptions 可能返回 false；回退到普通写入保证导出可用。
+                // 个别系统配置下 SetContentWithOptions 可能返回 false；回退到普通写入保证复制可用。
                 Clipboard.SetContent(package);
             }
         }
         catch (COMException)
         {
-            AppState.ShowStatus(Loc.T("History_Status_ClipboardWriteFail"), InfoBarSeverity.Error);
-            return;
+            return false;
         }
 
         try
@@ -357,10 +370,7 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         {
         }
 
-        var statusMessage = accounts.Count == 1
-            ? Loc.Tf("History_Status_Exported_One_Format", accounts[0].AccountTitle)
-            : Loc.Tf("History_Status_Exported_Many_Format", accounts.Count);
-        AppState.ShowStatus(statusMessage, InfoBarSeverity.Success);
+        return true;
     }
 
     private async Task DeleteAccountsWithConfirmAsync(IReadOnlyList<SteamAccountHistoryItem> accounts)
@@ -1007,6 +1017,8 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
             HistoryDetailAvatar.DisplayName = string.Empty;
             HistoryDetailAccountNameText.Text = Loc.T("History_Detail_NoAccountSelected");
             HistoryDetailPersonaText.Text = Loc.T("History_Detail_ProfileNotSynced");
+            HistoryDetailCardKeyText.Text = string.Empty;
+            HistoryDetailCardKeyText.Visibility = Visibility.Collapsed;
             HistoryDetailSteamIdText.Text = Loc.T("History_Detail_Unparsed");
             HistoryDetailTokenExpiresText.Text = Loc.T("History_Detail_Unparsed");
             HistoryDetailLastLoginText.Text = Loc.T("History_Detail_NoRecord");
@@ -1024,6 +1036,12 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         HistoryDetailAvatar.ProfilePicture = account.AvatarImage;
         HistoryDetailAccountNameText.Text = account.AccountTitle;
         HistoryDetailPersonaText.Text = account.PersonaDisplayName;
+        var cardKey = ResolveHistoryCardKey(account);
+        HistoryDetailCardKeyText.Text = Loc.Tf(
+            "History_Detail_CardKey_Format",
+            cardKey is null ? string.Empty : MaskCardKey(cardKey));
+        HistoryDetailCardKeyText.Visibility = Visibility.Visible;
+
         HistoryDetailSteamIdText.Text = account.SteamIdDisplay;
         HistoryDetailTokenExpiresText.Text = account.TokenExpiresText;
         HistoryDetailLastLoginText.Text = account.LastLoginText;
@@ -1047,6 +1065,59 @@ public sealed partial class HistoryPage : Page, INotifyPropertyChanged
         }
 
         _noteAccount = account;
+    }
+
+    private static string? ResolveHistoryCardKey(SteamAccountHistoryItem account)
+    {
+        if (!string.IsNullOrWhiteSpace(account.CardKey))
+        {
+            return account.CardKey.Trim();
+        }
+
+        // 兼容升级前已登录的账号：黑号存储里若已按 SteamID 关联，先直接显示；下次登录会持久化到历史账号。
+        return AppState.CardKeys.Entries
+            .FirstOrDefault(entry =>
+                !string.IsNullOrWhiteSpace(account.SteamId) &&
+                string.Equals(entry.SteamId, account.SteamId, StringComparison.OrdinalIgnoreCase))
+            ?.Key;
+    }
+
+    private static string MaskCardKey(string cardKey)
+    {
+        var key = cardKey.Trim();
+        if (key.Length <= 1)
+        {
+            return "*****";
+        }
+
+        if (key.Length <= 4)
+        {
+            return $"{key[0]}*****{key[^1]}";
+        }
+
+        if (key.Length <= 9)
+        {
+            return $"{key[..2]}*****{key[^2..]}";
+        }
+
+        return $"{key[..4]}*****{key[^5..]}";
+    }
+
+    private void HistoryDetailCardKeyText_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (HistoryAccountList.SelectedItem is not SteamAccountHistoryItem account ||
+            ResolveHistoryCardKey(account) is not { } cardKey)
+        {
+            return;
+        }
+
+        if (!TryCopySensitiveTextToClipboard(cardKey))
+        {
+            AppState.ShowStatus(Loc.T("History_Status_ClipboardWriteFail"), InfoBarSeverity.Error);
+            return;
+        }
+
+        AppState.ShowStatus(Loc.T("Common_CopiedToClipboard"), InfoBarSeverity.Success);
     }
 
     // ---------- 冷却倒计时（每秒刷新在冷却中的卡片与详情；全部到期后自动停表，省电） ----------

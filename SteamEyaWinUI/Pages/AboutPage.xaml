@@ -5,7 +5,7 @@
     NavigationCacheMode="Required"
     SizeChanged="AboutPageRoot_SizeChanged">
 
-    <Grid Background="{ThemeResource AuroraPageBackgroundBrush}">
+    <Grid Background="Transparent">
     <ScrollViewer
         x:Name="LegacyAboutContent"
         HorizontalScrollBarVisibility="Disabled"
@@ -58,7 +58,6 @@
             <!-- 左：关注与自动更新  中：最新更新日志  右：历史版本记录 -->
             <Grid
                 x:Name="VersionUpdateModulesGrid"
-                MaxHeight="630"
                 ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="400" />
