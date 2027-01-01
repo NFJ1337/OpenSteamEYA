@@ -42,8 +42,8 @@ internal sealed class SteamLicenseClient
     public static IReadOnlyList<SteamUpstreamServer> IvanLuffyServers { get; } = new List<SteamUpstreamServer>
     {
         new("伊万/小岛", "http://70.39.201.195:9099"),
-        // 上号器 12.5 内置的新路飞服务地址；旧 38.76.193.80 不识别新版卡密。
-        new("路飞", "http://103.185.249.218:9099")
+        // 当前路飞上号器内置的服务地址；旧 38.76.193.80 不识别新版卡密。
+        new("路飞", "http://124.248.70.228:9099")
     };
 
     // 唯一上游：奶味（111.170.18.37:9099）。
@@ -133,8 +133,9 @@ internal sealed class SteamLicenseClient
         }
 
         var url = $"{server.BaseUrl.TrimEnd('/')}{KeyDataPath}{Uri.EscapeDataString(licenseKey.Trim())}";
-        var forceDirect = Uri.TryCreate(server.BaseUrl, UriKind.Absolute, out var serverUri) &&
-            string.Equals(serverUri.Host, "103.185.249.218", StringComparison.OrdinalIgnoreCase);
+        var isLuffy = Uri.TryCreate(server.BaseUrl, UriKind.Absolute, out var serverUri) &&
+            string.Equals(serverUri.Host, "124.248.70.228", StringComparison.OrdinalIgnoreCase);
+        var forceDirect = isLuffy;
         using var proxyClient = forceDirect
             ? null
             : ManualQueryProxyService.TryCreateBlackLoginHttpClient(TimeSpan.FromSeconds(30));
@@ -155,8 +156,10 @@ internal sealed class SteamLicenseClient
         response.EnsureSuccessStatusCode();
 
         var raw = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-        var json = DecompressKeyDataResponse(raw);
-        return ParseAccountJson(json);
+        var json = isLuffy
+            ? DecodeLuffyKeyDataResponse(raw)
+            : DecompressKeyDataResponse(raw);
+        return ParseAccountJson(json, allowTokenSteamIdFallback: isLuffy);
     }
 
     /// <summary>
@@ -229,9 +232,41 @@ internal sealed class SteamLicenseClient
         return Encoding.UTF8.GetString(output.ToArray());
     }
 
-    private static SteamAccountData ParseAccountJson(string json)
+    /// <summary>
+    /// 新路飞节点返回明文 UTF-8；保留旧节点“8 字节头 + zlib”的兼容读取。
+    /// 明文不是合法 zlib 时会直接进入解析与错误识别，避免把“卡密无效”误报成解压异常。
+    /// </summary>
+    private static string DecodeLuffyKeyDataResponse(byte[] raw)
     {
-        using var document = JsonDocument.Parse(json);
+        try
+        {
+            return DecompressKeyDataResponse(raw);
+        }
+        catch (InvalidDataException)
+        {
+            var text = Encoding.UTF8.GetString(raw).Trim().Trim('\uFEFF');
+            if (text.Length == 0)
+            {
+                throw new InvalidDataException(Loc.T("License_Error_ResponseTooShort"));
+            }
+
+            return text;
+        }
+    }
+
+    private static SteamAccountData ParseAccountJson(
+        string json,
+        bool allowTokenSteamIdFallback = false)
+    {
+        var text = json.Trim().Trim('\uFEFF');
+        if (allowTokenSteamIdFallback &&
+            text.Length > 0 &&
+            text[0] is not ('{' or '['))
+        {
+            throw new InvalidOperationException(MapLuffyResponseError(text));
+        }
+
+        using var document = JsonDocument.Parse(text);
         var root = document.RootElement.ValueKind switch
         {
             JsonValueKind.Array when document.RootElement.GetArrayLength() > 0 =>
@@ -241,10 +276,56 @@ internal sealed class SteamLicenseClient
             _ => document.RootElement
         };
 
+        if (allowTokenSteamIdFallback &&
+            root.ValueKind == JsonValueKind.Object &&
+            root.TryGetProperty("error", out var error) &&
+            error.ValueKind == JsonValueKind.String &&
+            !string.IsNullOrWhiteSpace(error.GetString()))
+        {
+            throw new InvalidOperationException(MapLuffyResponseError(error.GetString()!));
+        }
+
+        var token = RequireString(root, "token");
+        var user = RequireString(root, "user");
         return new SteamAccountData(
-            Token: RequireString(root, "token"),
-            User: RequireString(root, "user"),
-            SteamId: RequireString(root, "steamid"));
+            Token: token,
+            User: user,
+            SteamId: ResolveSteamId(root, token, allowTokenSteamIdFallback));
+    }
+
+    private static string ResolveSteamId(
+        JsonElement root,
+        string token,
+        bool allowTokenFallback)
+    {
+        if (root.TryGetProperty("steamid", out _))
+        {
+            return RequireString(root, "steamid");
+        }
+
+        if (allowTokenFallback)
+        {
+            var steamId = AppState.JwtTokenService.Inspect(token).SteamId;
+            if (!string.IsNullOrWhiteSpace(steamId))
+            {
+                return steamId;
+            }
+        }
+
+        return RequireString(root, "steamid");
+    }
+
+    private static string MapLuffyResponseError(string message)
+    {
+        var text = message.Trim();
+        if (text.Contains("卡密无效", StringComparison.Ordinal))
+        {
+            return Loc.T("License_Error_InvalidKeyOrServer");
+        }
+
+        return text.Length is > 0 and <= 200
+            ? text
+            : Loc.T("Login_Redeem_Error_InvalidResponse");
     }
 
     private static string RequireString(JsonElement root, string name)

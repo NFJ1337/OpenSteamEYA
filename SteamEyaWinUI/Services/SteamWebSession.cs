@@ -9,7 +9,11 @@ namespace SteamEyaWinUI.Services;
 /// AccessDenied(15)，这类 token 需要一个已认证会话才放行。
 /// FileUploader、profile 表单等接口要求请求体里的 sessionid 与 cookie 里的一致，故同时暴露 SessionId。
 /// </summary>
-internal sealed record SteamWebSession(string CookieHeader, string SessionId, string AccessToken)
+internal sealed record SteamWebSession(
+    string CookieHeader,
+    string SessionId,
+    string AccessToken,
+    string RefreshToken)
 {
     public static async Task<SteamWebSession> BuildAsync(
         SteamCmClient cmClient,
@@ -25,7 +29,7 @@ internal sealed record SteamWebSession(string CookieHeader, string SessionId, st
         var cookieHeader =
             $"steamLoginSecure={steamLoginSecure}; sessionid={sessionId}; clientsessionid={clientSessionId}";
 
-        return new SteamWebSession(cookieHeader, sessionId, accessToken);
+        return new SteamWebSession(cookieHeader, sessionId, accessToken, refreshToken);
     }
 
     private static string RandomHex(int byteCount)

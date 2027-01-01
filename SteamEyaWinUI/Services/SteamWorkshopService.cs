@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Text.RegularExpressions;
 using SteamEyaWinUI.Localization;
@@ -12,6 +13,9 @@ internal sealed partial class SteamWorkshopService
     // 取消订阅改为并发 HTTP（steamcommunity 的 unsubscribe 端点），比逐个走 CM 协议快很多。
     // 限并发数，既快又不至于把 steamcommunity 打到限流。
     private const int MaxConcurrentUnsubscribes = 5;
+
+    /// <summary>批量兜底成功时返回该值：订阅数量未知，界面改用不含计数的成功提示。</summary>
+    internal const int BulkFallbackClearedResult = -1;
 
     private readonly JwtTokenService _jwtTokenService = new();
 
@@ -73,27 +77,44 @@ internal sealed partial class SteamWorkshopService
 
         progress?.Report(Loc.T("Workshop_Progress_GettingSubscriptions"));
         var items = new List<(uint AppId, string Id, string Title)>();
+        var failedAppIds = new HashSet<uint>();
         foreach (var appId in AppIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (ids, titles) = await EnumerateSubscriptionsAsync(
-                appId, steamId, session.CookieHeader, cancellationToken);
-            foreach (var id in ids)
+            try
             {
-                items.Add((appId, id, titles.GetValueOrDefault(id, "")));
+                var (ids, titles) = await EnumerateSubscriptionsAsync(
+                    appId, steamId, session.CookieHeader, cancellationToken);
+                foreach (var id in ids)
+                {
+                    items.Add((appId, id, titles.GetValueOrDefault(id, "")));
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                failedAppIds.Add(appId);
+                AppLog.Warn($"创意工坊订阅枚举失败（AppID {appId}），将尝试批量兜底：{ex.Message}");
             }
         }
 
-        if (items.Count == 0)
+        if (items.Count == 0 && failedAppIds.Count == 0)
         {
             progress?.Report(Loc.T("Workshop_Progress_NoSubscriptions"));
             return 0;
         }
 
-        progress?.Report(Loc.Tf("Workshop_Progress_FoundSubscriptions_Format", items.Count));
+        if (items.Count > 0)
+        {
+            progress?.Report(Loc.Tf("Workshop_Progress_FoundSubscriptions_Format", items.Count));
+        }
 
         var unsubscribed = 0;
         var processed = 0;
+        var failedItemAppIds = new ConcurrentDictionary<uint, byte>();
         using var throttle = new SemaphoreSlim(MaxConcurrentUnsubscribes);
 
         async Task UnsubscribeOneAsync(uint appId, string id, string title)
@@ -114,9 +135,27 @@ internal sealed partial class SteamWorkshopService
                 }
                 else
                 {
+                    failedItemAppIds.TryAdd(appId, 0);
                     progress?.Report(Loc.Tf("Workshop_Progress_ItemFailed_Format",
                         current, items.Count, id, title, status));
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                var current = Interlocked.Increment(ref processed);
+                failedItemAppIds.TryAdd(appId, 0);
+                AppLog.Warn($"创意工坊单项退订失败（AppID {appId}，项目 {id}）：{ex.Message}");
+                progress?.Report(Loc.Tf(
+                    "Workshop_Progress_ItemException_Format",
+                    current,
+                    items.Count,
+                    id,
+                    title,
+                    ex.GetBaseException().Message));
             }
             finally
             {
@@ -124,9 +163,61 @@ internal sealed partial class SteamWorkshopService
             }
         }
 
-        await Task.WhenAll(items.Select(item => UnsubscribeOneAsync(item.AppId, item.Id, item.Title)));
+        if (items.Count > 0)
+        {
+            await Task.WhenAll(items.Select(item => UnsubscribeOneAsync(item.AppId, item.Id, item.Title)));
+            progress?.Report(Loc.Tf("Workshop_Progress_Done_Format", unsubscribed, items.Count - unsubscribed));
+        }
 
-        progress?.Report(Loc.Tf("Workshop_Progress_Done_Format", unsubscribed, items.Count - unsubscribed));
+        var fallbackAppIds = failedAppIds
+            .Concat(failedItemAppIds.Keys)
+            .Distinct()
+            .Order()
+            .ToArray();
+        if (fallbackAppIds.Length > 0)
+        {
+            progress?.Report(Loc.Tf("Workshop_Progress_BulkFallback_Format", fallbackAppIds.Length));
+            var fallbackFailures = new List<uint>();
+            foreach (var appId in fallbackAppIds)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    var (ok, status) = await UnsubscribeAllViaWebAsync(
+                        appId,
+                        session.CookieHeader,
+                        session.SessionId,
+                        cancellationToken);
+                    if (!ok)
+                    {
+                        fallbackFailures.Add(appId);
+                        AppLog.Warn($"创意工坊批量兜底失败（AppID {appId}）：HTTP {status}");
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    fallbackFailures.Add(appId);
+                    AppLog.Warn($"创意工坊批量兜底异常（AppID {appId}）：{ex.Message}");
+                }
+            }
+
+            if (fallbackFailures.Count > 0)
+            {
+                throw new InvalidOperationException(Loc.Tf(
+                    "Workshop_Error_BulkFallbackFailed_Format",
+                    string.Join(", ", fallbackFailures)));
+            }
+
+            progress?.Report(Loc.Tf(
+                "Workshop_Progress_BulkFallbackDone_Format",
+                fallbackAppIds.Length));
+            return BulkFallbackClearedResult;
+        }
+
         return unsubscribed;
     }
 
@@ -147,6 +238,30 @@ internal sealed partial class SteamWorkshopService
         {
             ["appid"] = appId.ToString(),
             ["id"] = fileId,
+            ["sessionid"] = sessionId
+        });
+
+        using var response = await CurrentHttpClient.SendAsync(request, cancellationToken);
+        return (response.IsSuccessStatusCode, (int)response.StatusCode);
+    }
+
+    /// <summary>
+    /// 与奶味上号器相同的批量兜底：按 AppID 一次性清空该账号在该游戏下的全部创意工坊订阅。
+    /// 仅在逐项枚举或退订失败时调用。
+    /// </summary>
+    private static async Task<(bool Ok, int Status)> UnsubscribeAllViaWebAsync(
+        uint appId,
+        string cookieHeader,
+        string sessionId,
+        CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post, "https://steamcommunity.com/sharedfiles/unsubscribeall");
+        request.Headers.Add("Cookie", cookieHeader);
+        request.Headers.Add("User-Agent", "Mozilla/5.0");
+        request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["appid"] = appId.ToString(),
             ["sessionid"] = sessionId
         });
 

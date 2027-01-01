@@ -527,7 +527,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			UpdateAccountInfo(text, eyaToken);
 			await UpdateAccountProfileAsync(text, eyaToken);
 			int num = await AppState.WorkshopService.ClearSubscriptionsAsync(eyaToken, progress, cancellationToken);
-			ShowStatus(Loc.Tf("Login_Status_WorkshopCleared_Format", num), InfoBarSeverity.Success);
+			ShowStatus(FormatWorkshopClearStatus(num), InfoBarSeverity.Success);
 		}
 		catch (OperationCanceledException)
 		{
@@ -648,7 +648,7 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 						progress,
 						cancellationToken);
 					ShowStatus(
-						Loc.Tf("Login_Status_WorkshopCleared_Format", count),
+						FormatWorkshopClearStatus(count),
 						InfoBarSeverity.Success);
 				},
 				cancellationToken);
@@ -801,6 +801,11 @@ public sealed partial class LoginPage : Page, INotifyPropertyChanged
 			ShowStatus(ex.Message, InfoBarSeverity.Error);
 		}
 	}
+
+	private static string FormatWorkshopClearStatus(int count) =>
+		count == SteamWorkshopService.BulkFallbackClearedResult
+			? Loc.T("Login_Status_WorkshopClearedFallback")
+			: Loc.Tf("Login_Status_WorkshopCleared_Format", count);
 
 	private async Task LoginLegacyEyaAsync()
 	{

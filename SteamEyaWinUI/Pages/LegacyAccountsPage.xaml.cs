@@ -29,6 +29,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
     private readonly Brush _statusAvailableBrush;
     private readonly Brush _statusCooldownBrush;
     private readonly Brush _statusVacBrush;
+    private readonly PointerEventHandler _legacyAccountListPointerMovedHandler;
 
     /// <summary>冷却到期轮询（30 秒一次）：只原地刷有冷却的行，不整表重建。</summary>
     private readonly DispatcherQueueTimer _cooldownTimer;
@@ -48,6 +49,7 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
         _statusAvailableBrush = (Brush)Resources["LegacyStatusAvailableBrush"];
         _statusCooldownBrush = (Brush)Resources["LegacyStatusCooldownBrush"];
         _statusVacBrush = (Brush)Resources["LegacyStatusVacBrush"];
+        _legacyAccountListPointerMovedHandler = LegacyAccountList_PointerMoved;
         BuildGenIdMenu();
         InitializeAccountQueryTab();
 
@@ -57,11 +59,6 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
             UIElement.PointerPressedEvent,
             new PointerEventHandler(LegacyAccountList_PointerPressed),
             handledEventsToo: true);
-        LegacyAccountList.AddHandler(
-            UIElement.PointerMovedEvent,
-            new PointerEventHandler(LegacyAccountList_PointerMoved),
-            handledEventsToo: true);
-
         // 右键菜单在「松开」这一刻弹：框架的 RightTapped 还要等手势判定，实测慢约 110 ms。
         LegacyAccountList.AddHandler(
             UIElement.PointerReleasedEvent,
@@ -757,6 +754,10 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
         _checkboxDragActive = true;
         _checkboxDragSelectValue = !row.IsChecked;
         _checkboxDragPointerId = e.Pointer.PointerId;
+        LegacyAccountList.AddHandler(
+            UIElement.PointerMovedEvent,
+            _legacyAccountListPointerMovedHandler,
+            handledEventsToo: true);
         LegacyAccountList.CapturePointer(e.Pointer);
         ApplyCheckboxDragRange(row);
     }
@@ -793,6 +794,9 @@ public sealed partial class LegacyAccountsPage : Page, INotifyPropertyChanged
 
         _checkboxDragActive = false;
         _checkboxDragAnchor = null;
+        LegacyAccountList.RemoveHandler(
+            UIElement.PointerMovedEvent,
+            _legacyAccountListPointerMovedHandler);
         LegacyAccountList.ReleasePointerCaptures();
         UpdateBatchButtonsState();
     }

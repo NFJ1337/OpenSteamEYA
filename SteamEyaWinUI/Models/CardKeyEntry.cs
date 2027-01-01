@@ -18,7 +18,7 @@ public sealed partial class CardKeyEntry : INotifyPropertyChanged
     /// <summary>卡密来源：伊万（上游 70.39.201.195:9099）。</summary>
     public const string SourceIvan = "ivan";
 
-    /// <summary>卡密来源：路飞（上游 38.76.193.80:9099）。</summary>
+    /// <summary>卡密来源：路飞（上游 124.248.70.228:9099）。</summary>
     public const string SourceLuffy = "luffy";
 
     /// <summary>卡密来源：小谢（新版取名接口 111.170.18.31:9095）。</summary>

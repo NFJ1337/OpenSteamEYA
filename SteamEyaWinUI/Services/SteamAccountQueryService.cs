@@ -189,7 +189,7 @@ internal sealed partial class SteamAccountQueryService
                     var hours = await ReadCs2PlaytimeHoursAsync(
                         auth.Session,
                         auth.SteamId,
-                        proxyTransport.HttpClient,
+                        proxyTransport,
                         cancellationToken);
                     if (hours.HasValue)
                     {
@@ -293,7 +293,7 @@ internal sealed partial class SteamAccountQueryService
         return await ReadCs2PlaytimeHoursAsync(
             session,
             steamId,
-            proxyTransport.HttpClient,
+            proxyTransport,
             cancellationToken);
     }
 
@@ -312,7 +312,7 @@ internal sealed partial class SteamAccountQueryService
         return await ReadCs2PlaytimeHoursAsync(
             auth.Session,
             auth.SteamId,
-            proxyTransport.HttpClient,
+            proxyTransport,
             cancellationToken);
     }
 
@@ -731,9 +731,20 @@ internal sealed partial class SteamAccountQueryService
     private static async Task<double?> ReadCs2PlaytimeHoursAsync(
         SteamWebSession session,
         string steamId,
-        HttpClient httpClient,
+        ManualQueryProxyTransport proxyTransport,
         CancellationToken cancellationToken)
     {
+        var cmHours = await TryReadCs2PlaytimeHoursViaCmAsync(
+            session.RefreshToken,
+            steamId,
+            proxyTransport,
+            cancellationToken);
+        if (cmHours.HasValue)
+        {
+            return cmHours;
+        }
+
+        var httpClient = proxyTransport.HttpClient;
         var apiHours = await TryReadCs2PlaytimeHoursFromApiAsync(
             session,
             steamId,
@@ -750,6 +761,45 @@ internal sealed partial class SteamAccountQueryService
                 steamId,
                 httpClient,
                 cancellationToken);
+    }
+
+    /// <summary>
+    /// 通过已认证的 Steam CM 直接读取 Player.GetOwnedGames#1。Steam 社区游戏页已移除
+    /// rgGames/hours_forever 数据后，该接口是获取 AppID 730 总时长的稳定来源。
+    /// </summary>
+    private static async Task<double?> TryReadCs2PlaytimeHoursViaCmAsync(
+        string refreshToken,
+        string steamId,
+        ManualQueryProxyTransport proxyTransport,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken) || string.IsNullOrWhiteSpace(steamId))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var cmClient = new SteamCmClient(
+                proxyTransport.HttpClient,
+                proxyTransport.WebProxy);
+            await cmClient.ConnectAndLogOnAsync(refreshToken, steamId, cancellationToken);
+            return await cmClient.GetCs2PlaytimeHoursAsync(steamId, cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            AppLog.Warn($"CS2 游戏时间 CM 查询超时（{steamId}），尝试网页回退。");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"CS2 游戏时间 CM 查询失败（{steamId}）：{ex.Message}，尝试网页回退。");
+        }
+
+        return null;
     }
 
     private static async Task<double?> TryReadCs2PlaytimeHoursFromApiAsync(

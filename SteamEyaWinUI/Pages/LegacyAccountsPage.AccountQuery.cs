@@ -31,6 +31,7 @@ public sealed partial class LegacyAccountsPage
     private bool _accountQueryCheckboxDragActive;
     private bool _accountQueryCheckboxDragSelectValue;
     private uint _accountQueryCheckboxDragPointerId;
+    private PointerEventHandler? _accountQueryListPointerMovedHandler;
     private int? _accountQueryRowsFingerprint;
     private double _accountQueryListWidth;
 
@@ -249,13 +250,10 @@ public sealed partial class LegacyAccountsPage
 
     private void RegisterAccountQueryCheckboxDragHandlers()
     {
+        _accountQueryListPointerMovedHandler = LegacyAccountQueryList_PointerMoved;
         LegacyAccountQueryList.AddHandler(
             UIElement.PointerPressedEvent,
             new PointerEventHandler(LegacyAccountQueryList_PointerPressed),
-            handledEventsToo: true);
-        LegacyAccountQueryList.AddHandler(
-            UIElement.PointerMovedEvent,
-            new PointerEventHandler(LegacyAccountQueryList_PointerMoved),
             handledEventsToo: true);
         LegacyAccountQueryList.AddHandler(
             UIElement.PointerReleasedEvent,
@@ -363,6 +361,14 @@ public sealed partial class LegacyAccountsPage
         _accountQueryCheckboxDragActive = true;
         _accountQueryCheckboxDragSelectValue = !row.IsSelected;
         _accountQueryCheckboxDragPointerId = e.Pointer.PointerId;
+        if (_accountQueryListPointerMovedHandler is not null)
+        {
+            LegacyAccountQueryList.AddHandler(
+                UIElement.PointerMovedEvent,
+                _accountQueryListPointerMovedHandler,
+                handledEventsToo: true);
+        }
+
         LegacyAccountQueryList.CapturePointer(e.Pointer);
         ApplyAccountQueryCheckboxDragRange(row);
     }
@@ -398,6 +404,13 @@ public sealed partial class LegacyAccountsPage
 
         _accountQueryCheckboxDragActive = false;
         _accountQueryCheckboxDragAnchor = null;
+        if (_accountQueryListPointerMovedHandler is not null)
+        {
+            LegacyAccountQueryList.RemoveHandler(
+                UIElement.PointerMovedEvent,
+                _accountQueryListPointerMovedHandler);
+        }
+
         LegacyAccountQueryList.ReleasePointerCaptures();
         UpdateAccountQueryFooter();
     }
